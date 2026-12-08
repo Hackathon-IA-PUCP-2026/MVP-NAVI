@@ -55,7 +55,7 @@ _cargar_env(RAIZ / ".env")
 
 import asistente as asis                                  # noqa: E402
 import ruta_segura as rs                                  # noqa: E402
-from gfs_forecast import get_gfs_forecast, make_windows   # noqa: E402
+from gfs_forecast import get_gfs_forecast                 # noqa: E402
 from predictor import Predictor                           # noqa: E402
 
 STATIC = dict(np.load(os.environ.get("VS_STATIC", RAIZ / "data" / "static.npz")))
@@ -96,12 +96,12 @@ class Ruta(BaseModel):
 def _gfs(horas, desde, hasta):
     if DEMO:
         te = np.load(RAIZ / "data" / "test.npz")
-        n = horas + PRED.historia - 1
+        n = horas + PRED.historia
         return te["X"][:n].astype(np.float32), te["times"][:n].astype(str), "demo: test.npz (jul 2024), solo desarrollo"
     if desde:
         X, t = get_gfs_forecast(start_date=desde, end_date=hasta or desde)
         return X, t, f"GFS Open-Meteo histórico {desde}"
-    pasadas = PRED.historia - 1                          # horas previas que pide la ventana del modelo
+    pasadas = PRED.historia                              # horas previas de GFS que piden los lags del modelo
     X, t = get_gfs_forecast(forecast_hours=horas, past_hours=pasadas,
                             cache_path=str(APP / f"gfs_cache_p{pasadas}.npz"))
     return X, t, "GFS Open-Meteo (pronóstico actual)"
@@ -113,8 +113,9 @@ def pronostico(horas, desde=None, hasta=None):
     if hit and time.time() - hit["t"] < CACHE_S:
         return hit["Y"], hit["X"], hit["times"], hit["fuente"]
     X, times, fuente = _gfs(horas, desde, hasta)
-    Xw, times = make_windows(X, times, k=PRED.historia)
-    Y = PRED(Xw, np.array([int(t[-2:]) for t in times]))
+    Y = PRED.predecir(X, times)
+    r = 0 if desde else min(PRED.historia, len(times) - 1)   # las horas previas solo alimentan los lags del modelo
+    Y, X, times = Y[r:], X[r:], times[r:]
     _CACHE[clave] = dict(t=time.time(), Y=Y, X=X, times=times, fuente=fuente)
     return Y, X, times, fuente
 

@@ -9,26 +9,40 @@ Aquí van los **pesos de tu modelo final**: los mismos que generaron tu submissi
 
 ## Cómo los carga el producto (`app/predictor.py`)
 
-1. **`mezcla.json`**, si existe: la mezcla de la submission final, con el peso de cada modelo.
+Cada red es una carpeta tal como la guarda `pipeline.save_models()` en los notebooks de Kaggle:
+
+```text
+models/
+├── mezcla.json
+├── unet128_h12_s42/
+│   ├── config.json      arquitectura, ancho, lags del GFS
+│   ├── artefactos.npz   normalización, climatología por hora (va en el repo)
+│   └── modelo_0.pt      pesos (Hugging Face, no van en GitHub)
+├── unet384_h6_s42/
+└── ...
+```
+
+1. **`mezcla.json`**: las redes de la submission y el peso de cada una. Si falta alguna carpeta, la app la omite con un aviso y renormaliza los pesos de las demás.
 
    ```json
    {
-     "descripcion": "Mezcla Novatech (sub_big42)",
+     "descripcion": "Mezcla Novatech (redes de sub_big42)",
      "modelos": [
-       {"archivo": "unet_h6_s0.pt",  "peso": 0.6},
-       {"archivo": "unet_h12_s0.pt", "peso": 0.4}
-     ]
+       {"carpeta": "unet128_h12_s42", "peso": 0.08125},
+       {"carpeta": "cnn_h6_s42", "peso": 0.35}
+     ],
+     "sesgo": {"T": -0.1}
    }
    ```
 
-2. Si no hay `mezcla.json`: todos los `modelo_s*.pt`, con promedio simple (lo que genera `train/submission_notebook.ipynb`).
+2. Sin `mezcla.json`: todas las carpetas `models/*/config.json` con promedio simple.
 3. Si no hay pesos: el modelo de relleno, que **no se entrega**.
 
-Cada `.pt` es un `state_dict` de `DownscaleNet` (`app/modelo.py`). La historia del GFS que usa cada modelo (2, 6 o 12 h) y su ancho se leen de los propios pesos, y la app descarga del GFS las horas pasadas que haga falta.
+La historia del GFS que usa cada red (hasta 12 h) se lee de su `config.json`, y la app pide a Open-Meteo esas horas pasadas. `"sesgo"` es una corrección que se suma al final por variable, igual que en la submission.
 
-`"sesgo"` es opcional: una corrección que se suma al final por variable, por ejemplo `{"T": -0.1}`, igual que en la submission.
+**Versión reducida.** La submission final (`sub_big42`) mezcla 39 redes y CSV de etapas previas. La app usa solo las redes principales de esa mezcla (ver `REPORTE_PRODUCTO.md`), así que su predicción del test se parece mucho a la submission, pero no es idéntica.
 
 Para comprobar que la app usa el modelo real:
 
 - Arráncala **sin** `VS_DEMO_GFS` y abre `/api/salud`. Debe decir `"modelo": "modelo"`.
-- Corre `python train/verificar_producto.py --comparar submission.csv` con la submission enviada a Kaggle. Predice el test con los mismos pesos que carga la app y debe terminar en `MISMO MODELO`.
+- Corre `python train/verificar_producto.py --comparar submission.csv` con la submission enviada a Kaggle. Predice el test con los mismos pesos que carga la app y debe terminar en `MISMO MODELO` cuando se compara con una submission hecha con esas mismas redes. Contra `sub_big42` la diferencia es pequeña pero no cero, por la versión reducida.

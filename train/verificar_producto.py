@@ -23,17 +23,6 @@ from modelo import VARS          # noqa: E402
 from predictor import Predictor  # noqa: E402
 
 
-def ventanas(X, times, k):
-    """[t-(k-1), ..., t] por hora real; si falta una hora previa se repite la hora t (como el notebook)."""
-    ts = pd.to_datetime(times, format="%Y%m%d%H")
-    pos = {t: i for i, t in enumerate(ts)}
-    out = np.empty((len(X), k) + X.shape[1:], np.float32)
-    for i, t in enumerate(ts):
-        for j, lag in enumerate(range(k - 1, -1, -1)):
-            out[i, j] = X[pos.get(t - pd.Timedelta(hours=lag), i)]
-    return out
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--comparar", help="submission enviada a Kaggle (CSV id,RH,T,U,V)")
@@ -48,8 +37,7 @@ def main():
     if pred.tipo != "modelo":
         sys.exit("No hay pesos en models/: el producto está usando el modelo de relleno.")
 
-    horas = np.array([int(t[-2:]) for t in times])
-    P = pred(ventanas(X, times, pred.historia), horas)                    # (horas_test, 70, 35, 4)
+    P = pred.predecir(X, times)                                           # (horas_test, 70, 35, 4)
 
     muestra = RAIZ / "data" / "sample_submission.csv"
     ids = pd.read_csv(muestra if muestra.exists() else a.comparar, usecols=["id"])["id"]

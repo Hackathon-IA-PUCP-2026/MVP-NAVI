@@ -32,7 +32,7 @@ APP = Path(__file__).resolve().parent
 RAIZ = APP.parent
 sys.path.insert(0, str(APP))
 
-from gfs_forecast import LATS as GFS_LATS, LONS as GFS_LONS, get_gfs_forecast, make_windows  # noqa: E402
+from gfs_forecast import LATS as GFS_LATS, LONS as GFS_LONS, get_gfs_forecast  # noqa: E402
 
 LAPSE = 0.0065            # K por metro (descenso de temperatura con la altura)
 NIVELES = ["BAJO", "MODERADO", "ALTO", "EXTREMO"]
@@ -51,12 +51,13 @@ def pronostico_3km(static, horas=48, desde=None, hasta=None, pesos=None, device=
     if desde:
         X, times = get_gfs_forecast(start_date=desde, end_date=hasta or desde)
     else:
-        pasadas = pred.historia - 1
+        pasadas = pred.historia
         X, times = get_gfs_forecast(forecast_hours=horas, past_hours=pasadas,
                                     cache_path=str(APP / f"gfs_cache_p{pasadas}.npz"))
-    Xw, times = make_windows(X, times, k=pred.historia)
-    horas_utc = np.array([int(t[-2:]) for t in times])
-    Y = pred(Xw, horas_utc)
+    Y = pred.predecir(X, times)
+    if not desde:                                        # las horas previas solo alimentan los lags del modelo
+        r = min(pred.historia, len(times) - 1)
+        Y, X, times = Y[r:], X[r:], times[r:]
     return Y, X, times
 
 

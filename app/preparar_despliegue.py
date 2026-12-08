@@ -6,7 +6,8 @@ Arranque en un servidor (Hugging Face Spaces u otro): prepara lo que NO está en
    guardado como *secret* del Space. Plan B, si el secret es muy largo para Hugging Face:
    VS_STATIC_HF = repo de datos PRIVADO con static.npz, más el secret HF_TOKEN (token de lectura).
 2. Pesos del modelo. Si VS_PESOS_HF tiene un repo de modelos de Hugging Face
-   (p. ej. "usuario/ventana-segura-pesos") y models/ no tiene .pt, descarga de ahí los .pt y mezcla.json.
+   (p. ej. "usuario/ventana-segura-pesos") y models/ no tiene .pt, descarga de ahí mezcla.json y las
+   carpetas de cada red (config.json, artefactos.npz, modelo_*.pt).
 
 En local no hace falta: el README explica cómo poner data/ y models/ a mano.
 Ver docs/DESPLIEGUE.md.
@@ -50,16 +51,16 @@ def preparar_static():
 def preparar_pesos():
     models = RAIZ / "models"
     repo = os.environ.get("VS_PESOS_HF", "").strip()
-    if any(models.glob("*.pt")):
-        print(f"pesos: {len(list(models.glob('*.pt')))} archivos .pt ya están en models/")
+    if any(models.glob("**/*.pt")):
+        print(f"pesos: {len(list(models.glob('**/*.pt')))} archivos .pt ya están en models/")
         return
     if not repo:
         print("pesos: no hay .pt en models/ ni VS_PESOS_HF definido -> la app usará el modelo de relleno")
         return
     from huggingface_hub import snapshot_download
-    snapshot_download(repo_id=repo, local_dir=str(models), allow_patterns=["*.pt", "mezcla.json"],
+    snapshot_download(repo_id=repo, local_dir=str(models), allow_patterns=["*.pt", "mezcla.json", "*/*.pt", "*/config.json", "*/artefactos.npz"],
                       token=os.environ.get("HF_TOKEN") or None)
-    print(f"pesos: {len(list(models.glob('*.pt')))} archivos .pt descargados de {repo}")
+    print(f"pesos: {len(list(models.glob('**/*.pt')))} archivos .pt descargados de {repo}")
 
 
 if __name__ == "__main__":

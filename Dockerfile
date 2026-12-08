@@ -7,7 +7,7 @@ ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 
 # PyTorch solo-CPU: la versión normal de pip trae CUDA y pesa varios GB
 RUN pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1" \
- && pip install "numpy>=1.24" "requests>=2.31" "fastapi>=0.110" "uvicorn>=0.29" "huggingface_hub>=0.23"
+ && pip install "numpy>=1.24" "pandas>=2.0" "scipy>=1.10" "requests>=2.31" "fastapi>=0.110" "uvicorn>=0.29" "huggingface_hub>=0.23"
 
 # Hugging Face corre el contenedor con el usuario 1000; la app escribe la caché del GFS en app/
 RUN useradd -m -u 1000 user
