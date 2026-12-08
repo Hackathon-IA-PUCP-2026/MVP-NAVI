@@ -15,6 +15,11 @@ __pycache__/
 .venv/
 venv/
 
+# Pesos del modelo: van en un repo de modelos de Hugging Face (link en models/README.md).
+# Hugging Face rechaza archivos de más de 10 MB en el Space y GitHub los de más de 100 MB.
+models/*.pt
+models/*.pth
+
 # Front: dependencias de Node (el build en app/web/ SÍ se sube, así el jurado no necesita Node)
 node_modules/
 
