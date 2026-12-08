@@ -10,15 +10,17 @@
 
 ## 1. ¿Qué modelo o arquitectura usaron?
 
-U-Net a 3 km. Interpola el GFS (ventana de 3 horas: t-2, t-1, t) a la grilla de 70×35 y le suma la hora del día (seno y coseno), el relieve, su parte de alta frecuencia (lo que el GFS no ve), las pendientes y la posición. Tres niveles de reducción con normalización de grupo, y predice la **anomalía respecto de la climatología de esa hora**. La pérdida es la propia métrica (promedio del RMSE de cada variable dividido por el de la climatología). Se entrena con AdamW, OneCycle y EMA de pesos. Validación con corte temporal: se entrena hasta el 15 de junio y se valida del 16 al 30. El modelo final se reentrena con toda la data con las épocas ya validadas y se ensamblan 5 semillas.
+Mezcla de redes a 3 km entrenadas con `app/pipeline.py`, el mismo módulo de los notebooks de Kaggle. La principal es una **U-Net residual**: interpola el GFS a la grilla de 70×35 en varias horas de historia (lags de 0, 1, 3, 6 y 12 h, o hasta 6 h según la red), le agrega la climatología de esa hora, 10 features de relieve del DEM oficial (pendiente, orientación, TPI multiescala, curvatura, desnivel respecto de la celda GFS), la interacción viento × ladera y un mapa estático aprendido. Bloques residuales con GroupNorm condicionados por la hora y el día del año (FiLM), atención multi-cabeza en el cuello de botella, y predice la **corrección sobre el GFS interpolado**. La pérdida pondera cada variable igual que la métrica (1/RMSE de la climatología²). La mezcla se completa con una CNN tipo starter con 6 h de historia.
+
+**Versión de la app.** La submission final (`sub_big42`, LB público 0.51678) promedia 39 redes y predicciones previas del equipo guardadas en CSV, que no tienen pesos propios. Para que el producto corra en CPU y use pesos reales, la app carga una **versión reducida con las redes principales de esa mezcla** (definidas en `models/mezcla.json`: U-Net de ancho 128, 256 y 384 con 6 y 12 h de historia, más la CNN de 6 h, con los mismos pesos relativos y el mismo sesgo de T de −0.1 K). Las predicciones de la app son, por eso, muy cercanas pero no idénticas a la submission: en el test, la red U-Net 128 sola difiere de la submission en RMSE 0.39 K de T y 0.6–0.7 m/s de viento, frente a 2.07 K y 2.1–2.7 m/s de error de la climatología.
 
 | | |
 |---|---|
-| Arquitectura | U-Net (3 niveles, ancho 48) sobre GFS interpolado + relieve, ensamble de 5 semillas |
-| Parámetros / tamaño de los pesos | ~1.9 M por modelo, ~8.7 MB por semilla (~43 MB en total) |
-| Score en el leaderboard público | [completar] |
+| Arquitectura | U-Net residual con FiLM y atención (ancho 128–384, historia GFS de 6 y 12 h) + CNN de 6 h |
+| Parámetros / tamaño de los pesos | ~21.7 M (83 MB) la U-Net de ancho 128; las de 256 y 384 son más grandes |
+| Score en el leaderboard público | 0.51678 (`sub_big42`, mezcla completa) |
 | Score en tu validación local | [completar] (baseline del starter ≈ 0.40 en el test) |
-| Tiempo de inferencia (24 horas de pronóstico) y hardware | [medir: CPU y, si aplica, GPU] |
+| Tiempo de inferencia (36 horas de pronóstico) y hardware | ~1.8 s por U-Net de ancho 128 en CPU de 4 núcleos |
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 
@@ -35,7 +37,7 @@ Una app de clima muestra un mapa o un número por localidad. Este producto parte
 ## 5. ¿Cómo usa el producto la salida de tu modelo?
 
 1. `gfs_forecast.py` descarga el GFS actual (Open-Meteo) a la grilla 17×13.
-2. `app/modelo.py` carga los mismos pesos de la submission (`models/modelo_s*.pt`, con su normalización y climatología dentro) y genera mapas de 70×35 de RH, T, U y V a 3 km.
+2. `app/predictor.py` lee `models/mezcla.json`, carga cada red con `app/pipeline.py` (pesos `modelo_0.pt` más su normalización, climatología y lags en `artefactos.npz` y `config.json`, tal como salieron de Kaggle), las mezcla con sus pesos y genera mapas de 70×35 de RH, T, U y V a 3 km. Pide a Open-Meteo las horas pasadas que necesitan los lags (hasta 12 h).
 3. `app/ruta_segura.py` interpola bilinealmente los mapas en cada punto de la ruta, corrige la temperatura por la diferencia entre la altura real del punto y la del relieve de 3 km (6.5 °C/km), calcula sensación térmica y viento, y asigna un nivel de riesgo (frío, viento, humedad alta) a la hora en que se llega a cada punto, para cada hora de salida posible.
 4. Entrega un informe en texto y un gráfico con la mejor salida, las peores y la comparación contra el GFS crudo.
 
