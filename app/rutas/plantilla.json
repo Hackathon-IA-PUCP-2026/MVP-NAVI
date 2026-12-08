@@ -1,0 +1,10 @@
+{
+  "nombre": "Mi ruta (cambia este nombre)",
+  "nota": "Completa lat/lon de cada punto (grados decimales, sur y oeste en negativo). 'altitud_m' es opcional: si la pones, la temperatura se corrige por altura respecto al relieve de 3 km. 'horas_desde_salida' es cuánto tardas en llegar a ese punto desde el inicio.",
+  "puntos": [
+    {"nombre": "Inicio",      "lat": null, "lon": null, "altitud_m": null, "horas_desde_salida": 0},
+    {"nombre": "Campamento",  "lat": null, "lon": null, "altitud_m": null, "horas_desde_salida": 3},
+    {"nombre": "Collado",     "lat": null, "lon": null, "altitud_m": null, "horas_desde_salida": 6},
+    {"nombre": "Cumbre",      "lat": null, "lon": null, "altitud_m": null, "horas_desde_salida": 8}
+  ]
+}

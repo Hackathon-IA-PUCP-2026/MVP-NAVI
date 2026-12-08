@@ -1,0 +1,374 @@
+{
+  "ruta": "Ruta de demostración (generada del relieve)",
+  "modelo": "relleno",
+  "modelo_descripcion": "MODELO DE RELLENO (solo desarrollo: interpolación + corrección por altura)",
+  "fuente_gfs": "demo: test.npz (jul 2024), solo desarrollo",
+  "generado_utc": "2026-12-01T02:49:03+00:00",
+  "zona_horaria": "America/Lima",
+  "mejor": {
+    "salida": "2024-07-02T03:00:00",
+    "salida_texto": "mar 02/07 03:00",
+    "nivel": "MODERADO",
+    "nivel_num": 1,
+    "carga": 1,
+    "puntos": [
+      {
+        "nombre": "Inicio (valle)",
+        "llegada": "2024-07-02T03:00:00",
+        "llegada_texto": "mar 02/07 03:00",
+        "temp_c": 13.6,
+        "sensacion_c": 13.6,
+        "viento_ms": 1.2,
+        "humedad_pct": 78.0,
+        "temp_gfs_c": 7.3,
+        "diferencia_vs_gfs_c": 6.3,
+        "nivel": "BAJO"
+      },
+      {
+        "nombre": "Campamento",
+        "llegada": "2024-07-02T06:00:00",
+        "llegada_texto": "mar 02/07 06:00",
+        "temp_c": 8.0,
+        "sensacion_c": 7.0,
+        "viento_ms": 1.9,
+        "humedad_pct": 80.0,
+        "temp_gfs_c": 5.0,
+        "diferencia_vs_gfs_c": 3.0,
+        "nivel": "BAJO"
+      },
+      {
+        "nombre": "Collado",
+        "llegada": "2024-07-02T09:00:00",
+        "llegada_texto": "mar 02/07 09:00",
+        "temp_c": 7.7,
+        "sensacion_c": 6.1,
+        "viento_ms": 2.4,
+        "humedad_pct": 67.0,
+        "temp_gfs_c": 7.9,
+        "diferencia_vs_gfs_c": -0.3,
+        "nivel": "BAJO"
+      },
+      {
+        "nombre": "Cumbre",
+        "llegada": "2024-07-02T11:00:00",
+        "llegada_texto": "mar 02/07 11:00",
+        "temp_c": -6.9,
+        "sensacion_c": -11.2,
+        "viento_ms": 2.5,
+        "humedad_pct": 57.0,
+        "temp_gfs_c": 9.8,
+        "diferencia_vs_gfs_c": -16.7,
+        "nivel": "MODERADO"
+      }
+    ]
+  },
+  "alternativas": [
+    {
+      "salida": "2024-07-02T04:00:00",
+      "salida_texto": "mar 02/07 04:00",
+      "nivel": "MODERADO",
+      "nivel_num": 1,
+      "carga": 1,
+      "puntos": [
+        {
+          "nombre": "Inicio (valle)",
+          "llegada": "2024-07-02T04:00:00",
+          "llegada_texto": "mar 02/07 04:00",
+          "temp_c": 13.3,
+          "sensacion_c": 13.3,
+          "viento_ms": 1.3,
+          "humedad_pct": 78.0,
+          "temp_gfs_c": 7.0,
+          "diferencia_vs_gfs_c": 6.3,
+          "nivel": "BAJO"
+        },
+        {
+          "nombre": "Campamento",
+          "llegada": "2024-07-02T07:00:00",
+          "llegada_texto": "mar 02/07 07:00",
+          "temp_c": 8.6,
+          "sensacion_c": 7.2,
+          "viento_ms": 2.5,
+          "humedad_pct": 78.0,
+          "temp_gfs_c": 5.6,
+          "diferencia_vs_gfs_c": 3.0,
+          "nivel": "BAJO"
+        },
+        {
+          "nombre": "Collado",
+          "llegada": "2024-07-02T10:00:00",
+          "llegada_texto": "mar 02/07 10:00",
+          "temp_c": 9.3,
+          "sensacion_c": 8.1,
+          "viento_ms": 2.3,
+          "humedad_pct": 60.0,
+          "temp_gfs_c": 9.5,
+          "diferencia_vs_gfs_c": -0.3,
+          "nivel": "BAJO"
+        },
+        {
+          "nombre": "Cumbre",
+          "llegada": "2024-07-02T12:00:00",
+          "llegada_texto": "mar 02/07 12:00",
+          "temp_c": -5.6,
+          "sensacion_c": -9.7,
+          "viento_ms": 2.6,
+          "humedad_pct": 50.0,
+          "temp_gfs_c": 11.1,
+          "diferencia_vs_gfs_c": -16.7,
+          "nivel": "MODERADO"
+        }
+      ]
+    }
+  ],
+  "evitar": null,
+  "series": {
+    "horas": [
+      "2024-07-01T19:00:00",
+      "2024-07-01T20:00:00",
+      "2024-07-01T21:00:00",
+      "2024-07-01T22:00:00",
+      "2024-07-01T23:00:00",
+      "2024-07-02T00:00:00"
+    ],
+    "horas_texto": [
+      "lun 01/07 19:00",
+      "lun 01/07 20:00",
+      "lun 01/07 21:00",
+      "lun 01/07 22:00",
+      "lun 01/07 23:00",
+      "mar 02/07 00:00"
+    ],
+    "puntos": [
+      {
+        "nombre": "Inicio (valle)",
+        "lat": -9.131356239318848,
+        "lon": -77.7596435546875,
+        "altitud_m": 2461.0,
+        "altitud_relieve_3km_m": 2461.0,
+        "temp_c": [
+          15.5,
+          14.399999618530273,
+          14.100000381469727,
+          14.100000381469727,
+          14.199999809265137,
+          14.100000381469727
+        ],
+        "sensacion_c": [
+          15.5,
+          14.399999618530273,
+          14.100000381469727,
+          14.100000381469727,
+          14.199999809265137,
+          14.100000381469727
+        ],
+        "viento_ms": [
+          1.7999999523162842,
+          1.2000000476837158,
+          0.30000001192092896,
+          0.30000001192092896,
+          1.0,
+          1.399999976158142
+        ],
+        "humedad_pct": [
+          75.0,
+          80.0,
+          81.0,
+          81.0,
+          81.0,
+          81.0
+        ],
+        "temp_gfs_c": [
+          9.199999809265137,
+          8.100000381469727,
+          7.800000190734863,
+          7.800000190734863,
+          7.900000095367432,
+          7.800000190734863
+        ],
+        "nivel_num": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "nombre": "Campamento",
+        "lat": -9.122365633646647,
+        "lon": -77.71409098307292,
+        "altitud_m": 3111.0,
+        "altitud_relieve_3km_m": 3111.0,
+        "temp_c": [
+          11.300000190734863,
+          10.300000190734863,
+          10.0,
+          9.899999618530273,
+          9.899999618530273,
+          9.699999809265137
+        ],
+        "sensacion_c": [
+          11.300000190734863,
+          10.300000190734863,
+          10.0,
+          9.699999809265137,
+          9.699999809265137,
+          9.300000190734863
+        ],
+        "viento_ms": [
+          1.2999999523162842,
+          0.8999999761581421,
+          0.4000000059604645,
+          0.6000000238418579,
+          1.2000000476837158,
+          1.5
+        ],
+        "humedad_pct": [
+          76.0,
+          81.0,
+          82.0,
+          83.0,
+          83.0,
+          83.0
+        ],
+        "temp_gfs_c": [
+          8.300000190734863,
+          7.300000190734863,
+          7.0,
+          6.900000095367432,
+          6.800000190734863,
+          6.699999809265137
+        ],
+        "nivel_num": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "nombre": "Collado",
+        "lat": -9.113375027974447,
+        "lon": -77.6685307820638,
+        "altitud_m": 3922.0,
+        "altitud_relieve_3km_m": 3922.0,
+        "temp_c": [
+          7.099999904632568,
+          6.300000190734863,
+          6.0,
+          5.699999809265137,
+          5.400000095367432,
+          5.199999809265137
+        ],
+        "sensacion_c": [
+          6.5,
+          5.599999904632568,
+          5.300000190734863,
+          4.900000095367432,
+          4.599999904632568,
+          4.099999904632568
+        ],
+        "viento_ms": [
+          0.6000000238418579,
+          0.699999988079071,
+          0.800000011920929,
+          1.0,
+          1.399999976158142,
+          1.600000023841858
+        ],
+        "humedad_pct": [
+          77.0,
+          82.0,
+          84.0,
+          85.0,
+          86.0,
+          86.0
+        ],
+        "temp_gfs_c": [
+          7.400000095367432,
+          6.599999904632568,
+          6.199999809265137,
+          5.900000095367432,
+          5.699999809265137,
+          5.5
+        ],
+        "nivel_num": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "nombre": "Cumbre",
+        "lat": -9.104384422302246,
+        "lon": -77.62297058105469,
+        "altitud_m": 6768.0,
+        "altitud_relieve_3km_m": 5782.0,
+        "temp_c": [
+          -10.100000381469727,
+          -10.699999809265137,
+          -11.0,
+          -11.600000381469727,
+          -11.899999618530273,
+          -12.199999809265137
+        ],
+        "sensacion_c": [
+          -12.899999618530273,
+          -13.600000381469727,
+          -14.0,
+          -14.800000190734863,
+          -15.600000381469727,
+          -16.0
+        ],
+        "viento_ms": [
+          0.5,
+          1.0,
+          1.2000000476837158,
+          1.399999976158142,
+          1.600000023841858,
+          1.600000023841858
+        ],
+        "humedad_pct": [
+          79.0,
+          83.0,
+          85.0,
+          87.0,
+          88.0,
+          89.0
+        ],
+        "temp_gfs_c": [
+          6.599999904632568,
+          6.0,
+          5.599999904632568,
+          5.099999904632568,
+          4.699999809265137,
+          4.400000095367432
+        ],
+        "nivel_num": [
+          1,
+          1,
+          1,
+          1,
+          2,
+          2
+        ]
+      }
+    ]
+  },
+  "niveles": [
+    "BAJO",
+    "MODERADO",
+    "ALTO",
+    "EXTREMO"
+  ],
+  "texto": "VENTANA SEGURA · Ruta de demostración (generada del relieve)\nHoras en hora de Lima. Pronóstico a 3 km con IA sobre GFS. Orientativo.\n\nMejor salida: mar 02/07 03:00 · riesgo máximo MODERADO\n  Inicio (valle)         mar 02/07 03:00   13.6 °C · sensación  13.6 °C · viento  1.2 m/s · HR  78% · BAJO  ← el GFS (27 km) daría 7 °C: 6 °C de diferencia\n  Campamento             mar 02/07 06:00    8.0 °C · sensación   7.0 °C · viento  1.9 m/s · HR  80% · BAJO  ← el GFS (27 km) daría 5 °C: 3 °C de diferencia\n  Collado                mar 02/07 09:00    7.7 °C · sensación   6.1 °C · viento  2.4 m/s · HR  67% · BAJO\n  Cumbre                 mar 02/07 11:00   -6.9 °C · sensación -11.2 °C · viento  2.5 m/s · HR  57% · MODERADO  ← el GFS (27 km) daría 10 °C: 17 °C de diferencia\n\nOtras salidas (de mejor a peor):\n  mar 02/07 04:00 · MODERADO (carga 1)\n  mar 02/07 05:00 · MODERADO (carga 1)\n  mar 02/07 06:00 · MODERADO (carga 1)\n  mar 02/07 07:00 · MODERADO (carga 1)\n  mar 02/07 08:00 · MODERADO (carga 1)\n\nNo reemplaza el pronóstico oficial del SENAMHI ni el criterio del guía.",
+  "texto_whatsapp": "Ventana Segura · Ruta de demostración (generada del relieve)\nMejor salida: mar 02/07 03:00 (riesgo MODERADO)\n- Inicio (valle) 03:00: 14°C, sensación 14°C, viento 4 km/h\n- Campamento 06:00: 8°C, sensación 7°C, viento 7 km/h\n- Collado 09:00: 8°C, sensación 6°C, viento 9 km/h\n- Cumbre 11:00: -7°C, sensación -11°C, viento 9 km/h\nOrientativo, no reemplaza al SENAMHI.",
+  "aviso": "Información orientativa. No reemplaza el pronóstico oficial del SENAMHI ni el criterio de un guía."
+}

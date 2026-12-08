@@ -1,0 +1,30 @@
+{
+  "nombre": "Ruta de demostración (generada del relieve)",
+  "puntos": [
+    {
+      "nombre": "Inicio (valle)",
+      "lat": -9.131356239318848,
+      "lon": -77.7596435546875,
+      "horas_desde_salida": 0
+    },
+    {
+      "nombre": "Campamento",
+      "lat": -9.122365633646647,
+      "lon": -77.71409098307292,
+      "horas_desde_salida": 3
+    },
+    {
+      "nombre": "Collado",
+      "lat": -9.113375027974447,
+      "lon": -77.6685307820638,
+      "horas_desde_salida": 6
+    },
+    {
+      "nombre": "Cumbre",
+      "lat": -9.104384422302246,
+      "lon": -77.62297058105469,
+      "horas_desde_salida": 8,
+      "altitud_m": 6768
+    }
+  ]
+}

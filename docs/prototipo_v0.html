@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ventana Segura</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --tx:#1d2430; --mut:#5d6878; --bd:#dde2e8; --acc:#1f6feb;
+          --n0:#2e9d5b; --n1:#d9a400; --n2:#e0662b; --n3:#c62828; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--tx); }
+  header { padding:14px 16px; background:#14213d; color:#fff; }
+  header h1 { margin:0; font-size:20px; } header p { margin:4px 0 0; font-size:13px; opacity:.85; }
+  main { display:grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap:16px; padding:16px; max-width:1300px; margin:auto; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px; }
+  #mapa { height:420px; border-radius:8px; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  .mut { color:var(--mut); font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:6px 4px; border-bottom:1px solid var(--bd); text-align:left; }
+  input { width:100%; padding:5px; border:1px solid var(--bd); border-radius:6px; font:inherit; }
+  input.num { width:70px; }
+  button { padding:9px 14px; border:0; border-radius:8px; font:inherit; cursor:pointer; background:var(--acc); color:#fff; }
+  button.sec { background:#e8ecf1; color:var(--tx); }
+  button:disabled { opacity:.6; cursor:wait; }
+  a.btn { display:inline-block; padding:9px 14px; border-radius:8px; background:#25d366; color:#fff; text-decoration:none; }
+  select { padding:5px; border:1px solid var(--bd); border-radius:6px; font:inherit; }
+  .fila { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .chip { display:inline-block; padding:2px 8px; border-radius:99px; color:#fff; font-size:12px; font-weight:600; }
+  .n0{background:var(--n0)} .n1{background:var(--n1)} .n2{background:var(--n2)} .n3{background:var(--n3)}
+  .grande { font-size:22px; font-weight:700; margin:4px 0; }
+  .aviso { background:#fff4e5; border:1px solid #f3c98b; padding:8px; border-radius:8px; font-size:13px; margin-bottom:10px; }
+  .gfs { color:var(--n2); font-size:12px; }
+  #resultado { display:none; }
+  .wide { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ventana Segura · Cordillera Blanca</h1>
+  <p>¿A qué hora salgo para mi ruta? Pronóstico a 3 km con IA en cada punto, a la hora en que llegarás.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Marca tu ruta en el mapa</h2>
+    <p class="mut">Haz clic en el mapa en orden: inicio, campamento, collado, cumbre… El recuadro es la zona del modelo. Arrastra un punto para moverlo; clic derecho para borrarlo.</p>
+    <div id="mapa"></div>
+    <div class="fila">
+      <button class="sec" id="btnDemo">Usar ruta de ejemplo</button>
+      <button class="sec" id="btnLimpiar">Borrar puntos</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. Ajusta los puntos</h2>
+    <label class="mut">Nombre de la ruta <input id="nombreRuta" value="Mi ruta"></label>
+    <table style="margin-top:8px">
+      <thead><tr><th>Punto</th><th>Horas desde salida</th><th>Altitud real (m, opcional)</th></tr></thead>
+      <tbody id="tablaPuntos"><tr><td colspan="3" class="mut">Aún no hay puntos.</td></tr></tbody>
+    </table>
+    <div class="fila">
+      <span class="mut">Salir entre</span><input class="num" id="h1" type="number" value="3" min="0" max="23">
+      <span class="mut">y</span><input class="num" id="h2" type="number" value="10" min="0" max="23"><span class="mut">h (hora de Lima)</span>
+    </div>
+    <p class="mut" style="margin:4px 0 0">Para una salida alpina de madrugada usa, por ejemplo, 22 y 4: si la primera hora es mayor, el rango cruza la medianoche.</p>
+    <div class="fila"><button id="btnCalcular">Calcular mejor hora de salida</button><span id="estado" class="mut"></span></div>
+  </section>
+
+  <section class="card wide" id="resultado">
+    <div id="avisoModelo"></div>
+    <h2>3. Recomendación</h2>
+    <div id="mejor"></div>
+    <div class="fila"><a class="btn" id="btnWhats" target="_blank" rel="noopener">Compartir por WhatsApp</a></div>
+    <div class="fila" style="margin-top:16px">
+      <h2 style="margin:0">Pronóstico en cada punto</h2>
+      <select id="variable">
+        <option value="sensacion_c">Sensación térmica (°C)</option>
+        <option value="temp_c">Temperatura (°C)</option>
+        <option value="viento_kmh">Viento (km/h)</option>
+        <option value="humedad_pct">Humedad (%)</option>
+      </select>
+      <span class="mut">franja verde = tu paso por la ruta</span>
+    </div>
+    <canvas id="grafico" height="110"></canvas>
+    <h2 style="margin-top:16px">Otras horas de salida</h2>
+    <div id="alternativas"></div>
+    <p class="mut" id="avisoFinal"></p>
+  </section>
+</main>
+
+<script>
+const API = location.protocol.startsWith('http') ? '' : 'http://localhost:8000';
+const NIV = ['BAJO','MODERADO','ALTO','EXTREMO'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chip = n => `<span class="chip n${NIV.indexOf(n) >= 0 ? NIV.indexOf(n) : n}">${typeof n === 'number' ? NIV[n] : n}</span>`;
+const NOMBRES = ['Inicio','Campamento','Collado','Cumbre'];
+let puntos = [], marcadores = [], linea = null, dominio = null, grafico = null, ultimo = null;
+
+const mapa = L.map('mapa').setView([-9.3, -77.55], 9);
+L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+  maxZoom: 15, attribution: '© OpenStreetMap, SRTM · estilo © OpenTopoMap (CC-BY-SA)'
+}).addTo(mapa);
+
+fetch(API + '/api/dominio').then(r => r.json()).then(d => {
+  dominio = d;
+  const b = [[d.lat_min, d.lon_min], [d.lat_max, d.lon_max]];
+  L.rectangle(b, {color:'#1f6feb', weight:2, fill:false, dashArray:'6 4'}).addTo(mapa);
+  mapa.fitBounds(b);
+});
+
+function redibujar() {
+  marcadores.forEach(m => mapa.removeLayer(m)); marcadores = [];
+  if (linea) mapa.removeLayer(linea);
+  puntos.forEach((p, i) => {
+    const m = L.marker([p.lat, p.lon], {draggable:true}).addTo(mapa).bindTooltip(`${i+1}. ${esc(p.nombre)}`, {permanent:true, direction:'right'});
+    m.on('dragend', e => {
+      const ll = e.target.getLatLng();
+      if (!enDominio(ll.lat, ll.lng)) { avisar('Ese punto queda fuera de la zona del modelo (recuadro azul).'); redibujar(); return; }
+      p.lat = ll.lat; p.lon = ll.lng; redibujar();
+    });
+    m.on('contextmenu', () => { puntos.splice(i, 1); redibujar(); });
+    marcadores.push(m);
+  });
+  linea = L.polyline(puntos.map(p => [p.lat, p.lon]), {color:'#c62828'}).addTo(mapa);
+  const tb = document.getElementById('tablaPuntos');
+  if (!puntos.length) { tb.innerHTML = '<tr><td colspan="3" class="mut">Aún no hay puntos.</td></tr>'; return; }
+  tb.innerHTML = puntos.map((p, i) => `<tr>
+    <td><input value="${esc(p.nombre)}" data-i="${i}" data-k="nombre"></td>
+    <td><input class="num" type="number" step="0.5" min="0" value="${p.horas_desde_salida}" data-i="${i}" data-k="horas_desde_salida"></td>
+    <td><input class="num" type="number" value="${p.altitud_m ?? ''}" placeholder="auto" data-i="${i}" data-k="altitud_m"></td></tr>`).join('');
+  tb.querySelectorAll('input').forEach(inp => inp.addEventListener('change', e => {
+    const p = puntos[+e.target.dataset.i], k = e.target.dataset.k, v = e.target.value;
+    p[k] = k === 'nombre' ? v : (v === '' ? null : +v);
+    if (k === 'nombre') redibujar();
+  }));
+}
+
+const enDominio = (lat, lon) => !dominio ||
+  (lat >= dominio.lat_min && lat <= dominio.lat_max && lon >= dominio.lon_min && lon <= dominio.lon_max);
+const avisar = t => { document.getElementById('estado').textContent = t; };
+
+mapa.on('click', e => {
+  if (!enDominio(e.latlng.lat, e.latlng.lng)) { avisar('Ese punto queda fuera de la zona del modelo (recuadro azul).'); return; }
+  if (puntos.length >= 12) { avisar('Máximo 12 puntos por ruta.'); return; }
+  avisar('');
+  const i = puntos.length;
+  puntos.push({nombre: NOMBRES[i] || `Punto ${i+1}`, lat: e.latlng.lat, lon: e.latlng.lng,
+               horas_desde_salida: i === 0 ? 0 : (puntos[i-1].horas_desde_salida + 2), altitud_m: null});
+  redibujar();
+});
+document.getElementById('btnLimpiar').onclick = () => { puntos = []; redibujar(); };
+document.getElementById('btnDemo').onclick = () => {
+  if (!dominio) return;
+  const c = dominio.punto_mas_alto;   // sube hacia el punto más alto del relieve
+  puntos = [
+    {nombre:'Inicio', lat:c.lat - 0.06, lon:c.lon - 0.12, horas_desde_salida:0, altitud_m:null},
+    {nombre:'Campamento', lat:c.lat - 0.04, lon:c.lon - 0.08, horas_desde_salida:3, altitud_m:null},
+    {nombre:'Collado', lat:c.lat - 0.02, lon:c.lon - 0.04, horas_desde_salida:6, altitud_m:null},
+    {nombre:'Cumbre', lat:c.lat, lon:c.lon, horas_desde_salida:8, altitud_m:null}];
+  document.getElementById('nombreRuta').value = 'Ruta de ejemplo';
+  redibujar(); mapa.setView([c.lat - 0.03, c.lon - 0.06], 11);
+};
+
+document.getElementById('btnCalcular').onclick = async () => {
+  const est = document.getElementById('estado');
+  if (puntos.length < 2) { est.textContent = 'Marca al menos 2 puntos.'; return; }
+  est.textContent = 'Calculando… (la primera vez descarga el pronóstico)';
+  const btn = document.getElementById('btnCalcular'); btn.disabled = true;
+  try {
+    const r = await fetch(API + '/api/ventana', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({nombre: document.getElementById('nombreRuta').value, puntos,
+        salida_entre: [+document.getElementById('h1').value, +document.getElementById('h2').value]})});
+    const j = await r.json();
+    if (!r.ok) {
+      est.textContent = typeof j.detail === 'string' ? j.detail
+        : (j.detail || []).map(d => d.msg).join('; ') || 'Error';
+      return;
+    }
+    est.textContent = ''; mostrar(j);
+  } catch (e) { est.textContent = 'No se pudo conectar con la API (' + e + ')'; }
+  finally { btn.disabled = false; }
+};
+
+function mostrar(j) {
+  document.getElementById('resultado').style.display = 'block';
+  const av = [];
+  if (j.modelo !== 'modelo') av.push('Modelo de relleno: solo para desarrollo, no son predicciones del modelo final.');
+  if (j.fuente_gfs.startsWith('demo')) av.push('GFS de demostración (julio 2024), no es el pronóstico actual.');
+  document.getElementById('avisoModelo').innerHTML = av.map(a => `<div class="aviso">${a}</div>`).join('');
+  const m = j.mejor;
+  if (!m) { document.getElementById('mejor').innerHTML = '<p>No hay horas de salida evaluables.</p>'; return; }
+  document.getElementById('mejor').innerHTML = `
+    <div class="mut">Mejor hora de salida</div>
+    <div class="grande">${m.salida_texto} ${chip(m.nivel)}</div>
+    <table><thead><tr><th>Punto</th><th>Llegada</th><th>Temp.</th><th>Sensación</th><th>Viento</th><th>Humedad</th><th>Riesgo</th></tr></thead><tbody>
+    ${m.puntos.map(p => `<tr><td>${esc(p.nombre)}</td><td>${p.llegada_texto}</td>
+      <td>${p.temp_c} °C ${Math.abs(p.diferencia_vs_gfs_c) >= 2 ? `<div class="gfs">GFS 27 km: ${p.temp_gfs_c} °C</div>` : ''}</td>
+      <td>${p.sensacion_c} °C</td><td>${(p.viento_ms * 3.6).toFixed(0)} km/h</td><td>${p.humedad_pct}%</td><td>${chip(p.nivel)}</td></tr>`).join('')}
+    </tbody></table>
+    ${j.evitar ? `<p class="mut">Evitar: ${j.evitar.salida_texto} ${chip(j.evitar.nivel)}</p>` : ''}`;
+  document.getElementById('btnWhats').href = 'https://wa.me/?text=' + encodeURIComponent(j.texto_whatsapp || '');
+  document.getElementById('alternativas').innerHTML = j.alternativas.length
+    ? j.alternativas.map(a => `${a.salida_texto} ${chip(a.nivel)}`).join(' · ') : '<span class="mut">—</span>';
+  document.getElementById('avisoFinal').textContent = `${j.aviso} Modelo: ${j.modelo_descripcion}. Fuente: ${j.fuente_gfs}.`;
+
+  ultimo = j;
+  dibujarGrafico();
+  document.getElementById('resultado').scrollIntoView({behavior:'smooth'});
+}
+
+document.getElementById('variable').onchange = () => { if (ultimo) dibujarGrafico(); };
+
+function dibujarGrafico() {
+  const j = ultimo, m = j.mejor, s = j.series, v = document.getElementById('variable').value;
+  const ini = s.horas.indexOf(m.salida), fin = s.horas.indexOf(m.puntos[m.puntos.length - 1].llegada);
+  const datos = p => v === 'viento_kmh' ? p.viento_ms.map(x => Math.round(x * 3.6)) : p[v];
+  const unidad = {sensacion_c:'°C', temp_c:'°C', viento_kmh:'km/h', humedad_pct:'%'}[v];
+  const colores = ['#1f6feb','#2e9d5b','#e0662b','#c62828','#6f42c1','#0aa'];
+  if (grafico) grafico.destroy();
+  grafico = new Chart(document.getElementById('grafico'), {
+    type: 'line',
+    data: { labels: s.horas_texto, datasets: s.puntos.map((p, i) => ({
+      label: `${p.nombre} (${p.altitud_m} m)`, data: datos(p), borderColor: colores[i % 6], pointRadius: 0, borderWidth: 2 })) },
+    options: { interaction: {mode:'index', intersect:false}, scales: { y: { title: {display:true, text:unidad} },
+      x: { ticks: { maxTicksLimit: 10 } } } },
+    plugins: [{ id:'franja', beforeDraw(c) {
+      if (ini < 0) return; const x = c.scales.x, a = c.chartArea, g = c.ctx;
+      g.save(); g.fillStyle = 'rgba(46,157,91,.15)';
+      g.fillRect(x.getPixelForValue(ini), a.top, x.getPixelForValue(Math.max(fin, ini)) - x.getPixelForValue(ini), a.bottom - a.top); g.restore(); } }]
+  });
+}
+</script>
+</body>
+</html>
