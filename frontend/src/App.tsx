@@ -1,18 +1,45 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { api, type Dominio, type PuntoRuta, type RespuestaVentana, type Salud } from './api'
-import { Alternativas } from './components/Alternativas'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { api, type AlertaZona, type Dominio, type PuntoRuta, type RespuestaMapa, type RespuestaVentana, type Salud } from './api'
+import { Alertas } from './components/Alertas'
 import { Asistente } from './components/Asistente'
-import { EditorRuta } from './components/EditorRuta'
-import { Encabezado } from './components/Encabezado'
-import { GraficoSeries } from './components/GraficoSeries'
+import { ComoFunciona } from './components/ComoFunciona'
+import { BarraHoras, Leyenda } from './components/ControlesMapa'
+import { Detalle } from './components/Detalle'
+import { EditorRuta, RangoSalida } from './components/EditorRuta'
+import { Encabezado, type EstadoPronostico } from './components/Encabezado'
+import { IcoAlerta, IcoFlecha, IcoReloj, IcoRuta } from './components/Iconos'
 import { MapaRuta, type Encuadre } from './components/MapaRuta'
-import { MatrizRiesgo } from './components/MatrizRiesgo'
-import { Recomendacion } from './components/Recomendacion'
-import { Veredicto } from './components/Veredicto'
-import { NOMBRES_SUGERIDOS, dentroDelDominio, rutaEjemplo } from './util'
+import { Menu, SECCIONES, SelectorCapa, type Seccion } from './components/Menu'
+import { ResultadoHorario } from './components/ResultadoHorario'
+import { celda, decodificar, etiquetaHora, imagenHora, valor, type Capa, type Mapa3km } from './mapa3km'
+import { NOMBRES_SUGERIDOS, dentroDelDominio, nivelNum, partirTexto, rutaEjemplo } from './util'
 
 const MAX_PUNTOS = 12
 type Mensaje = { tipo: 'error' | 'info'; texto: string } | null
+type InfoMapa = Omit<RespuestaMapa, 'temp_c_x10' | 'viento_kmh' | 'humedad_pct'>
+
+const TITULOS: Record<Seccion, string> = {
+  pronostico: 'Pronóstico a 3 km',
+  ruta: 'Mi ruta',
+  horario: 'Mejor horario',
+  alertas: 'Alertas · próximas 48 h',
+  como: 'Cómo funciona',
+}
+const DESCRIPCION_CAPA: Record<Capa, string> = {
+  temp: 'Temperatura del aire con 3 km de detalle. Azul: helada (bajo 0 °C); rojo: calor.',
+  viento: 'Velocidad del viento. Cuanto más oscuro, más fuerte.',
+  humedad: 'Humedad del aire. Azul oscuro: nube, niebla o nevada probable.',
+}
+
+const esMovil = () => window.matchMedia('(max-width: 767px)').matches
+const esAngosta = () => window.matchMedia('(max-width: 1023px)').matches
+
+/** Primera hora del pronóstico que no ya pasó (hora de Lima). */
+function horaInicial(info: InfoMapa) {
+  if (info.demo) return 0
+  const haceUnaHora = new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 19) // Lima = UTC-5, menos 1 h
+  return Math.max(0, info.horas.findIndex(h => h >= haceUnaHora))
+}
 
 export default function App() {
   const [salud, setSalud] = useState<Salud | null>(null)
@@ -26,7 +53,21 @@ export default function App() {
   const [cargando, setCargando] = useState(false)
   const [mensaje, setMensaje] = useState<Mensaje>(null)
   const [encuadre, setEncuadre] = useState<Encuadre | null>(null)
-  const refResultados = useRef<HTMLDivElement>(null)
+
+  // Interfaz
+  const [seccion, setSeccion] = useState<Seccion>('pronostico')
+  const [colapsado, setColapsado] = useState(esAngosta)
+  const [cajon, setCajon] = useState(false)
+  const [hoja, setHoja] = useState(false) // móvil: panel desplegado desde abajo
+  const [detalle, setDetalle] = useState(false)
+  const [chat, setChat] = useState(false)
+
+  // Mapa de 3 km
+  const [grilla, setGrilla] = useState<Mapa3km | null>(null)
+  const [infoMapa, setInfoMapa] = useState<InfoMapa | null>(null)
+  const [estadoMapa, setEstadoMapa] = useState<'cargando' | 'ok' | 'error'>('cargando')
+  const [capa, setCapa] = useState<Capa | null>('temp')
+  const [hora, setHora] = useState(0)
 
   useEffect(() => {
     api.salud().then(setSalud).catch(() => setSinConexion(true))
@@ -36,6 +77,21 @@ export default function App() {
         setEncuadre({ id: 1, bounds: [[d.lat_min, d.lon_min], [d.lat_max, d.lon_max]] })
       })
       .catch(() => setSinConexion(true))
+    api.mapa()
+      .then(m => {
+        const { temp_c_x10: _t, viento_kmh: _v, humedad_pct: _h, ...info } = m
+        setGrilla(decodificar(m))
+        setInfoMapa(info)
+        setHora(horaInicial(info))
+        setEstadoMapa('ok')
+      })
+      .catch(() => setEstadoMapa('error'))
+  }, [])
+
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setCajon(false) }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
   }, [])
 
   const firma = JSON.stringify({ puntos, salidaEntre })
@@ -45,6 +101,14 @@ export default function App() {
     () => (resultado?.mejor && !desactualizado ? resultado.mejor.puntos.map(p => p.nivel) : null),
     [resultado, desactualizado],
   )
+  const imagen = useMemo(() => (grilla && capa ? imagenHora(grilla, capa, hora) : null), [grilla, capa, hora])
+  const alertas = infoMapa ? infoMapa.zonas.reduce((n, z) => n + z.alertas.length, 0) : null
+
+  const irA = (s: Seccion) => {
+    setSeccion(s)
+    setCajon(false)
+    if (esMovil()) setHoja(s !== 'pronostico')
+  }
 
   const fueraDeZona = () => setMensaje({ tipo: 'error', texto: 'Ese punto queda fuera de la zona del modelo (recuadro azul).' })
 
@@ -83,7 +147,7 @@ export default function App() {
   }
 
   async function calcular() {
-    if (puntos.length < 2) return setMensaje({ tipo: 'error', texto: 'Marca al menos 2 puntos en el mapa.' })
+    if (puntos.length < 2) return setMensaje({ tipo: 'error', texto: 'Marca al menos 2 puntos en el mapa (sección Mi ruta).' })
     setCargando(true)
     setMensaje(null)
     const firmaEnvio = firma
@@ -91,119 +155,145 @@ export default function App() {
       const r = await api.ventana({ nombre: nombre.trim() || 'Mi ruta', puntos, salida_entre: salidaEntre })
       setResultado(r)
       setFirmaCalculada(firmaEnvio)
-      requestAnimationFrame(() => refResultados.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+      const k = r.mejor && infoMapa ? infoMapa.horas.indexOf(r.mejor.salida) : -1
+      if (k >= 0) setHora(k) // el mapa muestra la hora de salida recomendada
     } catch (e) {
-      setMensaje({ tipo: 'error', texto: e instanceof Error ? e.message : 'No se pudo conectar con la API.' })
+      setMensaje({ tipo: 'error', texto: e instanceof Error ? e.message : 'No se pudo conectar con el servidor.' })
     } finally {
       setCargando(false)
     }
   }
 
-  return (
-    <>
-      <Encabezado salud={salud} sinConexion={sinConexion} />
-      <main className="contenedor">
-        {sinConexion && (
-          <div className="banda banda--error"><span>No se pudo conectar con el backend. Revisa que esté corriendo: <code>python -m uvicorn api:app --app-dir app</code></span></div>
+  /** Clic en el mapa fuera de "Mi ruta": el pronóstico de 3 km en ese lugar, a la hora elegida. */
+  function consultar(lat: number, lon: number): string[] | null {
+    if (!dominio) return null
+    const c = celda(dominio, lat, lon)
+    if (!c) return ['Fuera de la zona', 'El pronóstico de 3 km cubre solo el recuadro azul.']
+    if (!grilla || !infoMapa) return ['Cargando el pronóstico…']
+    return [
+      `${etiquetaHora(infoMapa.horas_texto[hora])} · celda de 3 km`,
+      `Temperatura: ${valor(grilla, 'temp', hora, c.fila, c.col).toFixed(0)} °C`,
+      `Viento: ${valor(grilla, 'viento', hora, c.fila, c.col)} km/h`,
+      `Humedad: ${valor(grilla, 'humedad', hora, c.fila, c.col)} %`,
+      `Altitud del relieve: ≈${dominio.dem[c.fila][c.col].toLocaleString('es-PE')} m`,
+    ]
+  }
+
+  function verAlerta(horaTexto: string, a: AlertaZona) {
+    const k = infoMapa?.horas_texto.indexOf(horaTexto) ?? -1
+    if (k >= 0) setHora(k)
+    setCapa(a.tipo === 'viento' ? 'viento' : 'temp')
+    if (esMovil()) setHoja(false)
+  }
+
+  const cerrarDetalle = useCallback(() => setDetalle(false), [])
+  const abrirChat = useCallback(() => { setDetalle(false); setChat(true) }, [])
+  const cerrarChat = useCallback(() => setChat(false), [])
+
+  const estado: EstadoPronostico =
+    sinConexion || estadoMapa === 'error' ? { tipo: 'error' }
+      : estadoMapa === 'cargando' || !infoMapa ? { tipo: 'cargando' }
+        : infoMapa.demo ? { tipo: 'guardado' }
+          : { tipo: 'ok', actualizadoUtc: infoMapa.actualizado_utc }
+
+  const contenido = {
+    pronostico: (
+      <div className="pronostico-panel">
+        {estadoMapa === 'cargando' && <p className="tenue"><span className="girando" aria-hidden="true" /> Cargando el pronóstico… la primera vez puede tardar unos segundos.</p>}
+        {estadoMapa === 'error' && <p className="mensaje mensaje--error">No se pudo cargar el pronóstico. Revisa la conexión y recarga la página.</p>}
+        {infoMapa && <p className="pronostico-panel__hora">{etiquetaHora(infoMapa.horas_texto[hora])}</p>}
+        <SelectorCapa capa={capa} onCapa={setCapa} />
+        <p>{capa ? DESCRIPCION_CAPA[capa] : 'Elige una capa para ver el pronóstico en el mapa.'}</p>
+        <p className="tenue">Toca el mapa para ver el pronóstico en un lugar. Mueve la barra de abajo para cambiar la hora.</p>
+        {alertas != null && alertas > 0 && (
+          <button type="button" className="atajo atajo--alerta" onClick={() => irA('alertas')}>
+            <IcoAlerta /> <span><strong>{alertas} {alertas === 1 ? 'alerta' : 'alertas'}</strong> en las próximas 48 h</span> <IcoFlecha />
+          </button>
         )}
-        <div className="planificador">
-          <EditorRuta
-            dominio={dominio}
-            nombre={nombre} onNombre={setNombre}
-            puntos={puntos} onCambiar={cambiar} onBorrar={borrar}
-            onEjemplo={ejemplo} onLimpiar={() => setPuntos([])}
-            salidaEntre={salidaEntre} onSalidaEntre={setSalidaEntre}
-            onCalcular={calcular} cargando={cargando} mensaje={mensaje}
-          />
+        {resultado?.mejor ? (
+          <button type="button" className="atajo" onClick={() => irA('horario')}>
+            <IcoReloj /> <span>Tu ruta: sal a las <strong>{partirTexto(resultado.mejor.salida_texto).hora}</strong> ({['buenas condiciones', 'precaución', 'no recomendado', 'no recomendado'][nivelNum(resultado.mejor.nivel)]})</span> <IcoFlecha />
+          </button>
+        ) : (
+          <button type="button" className="boton boton--primario boton--ancho" onClick={() => irA('ruta')}>
+            <IcoRuta /> Planificar mi ruta
+          </button>
+        )}
+      </div>
+    ),
+    ruta: (
+      <EditorRuta
+        dominio={dominio}
+        nombre={nombre} onNombre={setNombre}
+        puntos={puntos} onCambiar={cambiar} onBorrar={borrar}
+        onEjemplo={ejemplo} onLimpiar={() => setPuntos([])}
+        onSiguiente={() => irA('horario')}
+        mensaje={mensaje}
+      />
+    ),
+    horario: (
+      <>
+        {puntos.length < 2 ? (
+          <div className="vacio vacio--columna">
+            <p>Primero marca tu ruta en el mapa.</p>
+            <button type="button" className="boton boton--primario" onClick={() => irA('ruta')}><IcoRuta /> Ir a Mi ruta</button>
+          </div>
+        ) : (
+          <>
+            {resultado && (
+              <ResultadoHorario r={resultado} desactualizado={desactualizado} onRecalcular={calcular} cargando={cargando}
+                                onDetalle={() => setDetalle(true)} onPreguntar={abrirChat} />
+            )}
+            <RangoSalida salidaEntre={salidaEntre} onSalidaEntre={setSalidaEntre} onCalcular={calcular}
+                         cargando={cargando} puedeCalcular={puntos.length >= 2} mensaje={mensaje} />
+          </>
+        )}
+      </>
+    ),
+    alertas: <Alertas zonas={infoMapa?.zonas ?? null} estado={estadoMapa} onVer={verAlerta} />,
+    como: <ComoFunciona salud={salud} mapa={infoMapa} />,
+  }[seccion]
+
+  const icono = SECCIONES.find(s => s.id === seccion)!.icono
+
+  return (
+    <div className="app">
+      <Encabezado estado={estado} onMenu={() => setCajon(true)} />
+      <div className="app__cuerpo">
+        <Menu
+          seccion={seccion} onSeccion={irA}
+          colapsado={colapsado} onColapsar={() => setColapsado(c => !c)}
+          cajonAbierto={cajon} onCerrarCajon={() => setCajon(false)}
+          alertas={alertas} capa={capa} onCapa={setCapa}
+        />
+        <main className={`escenario seccion-${seccion} ${hoja ? 'escenario--hoja' : ''}`}>
           <MapaRuta
             dominio={dominio} puntos={puntos} nivelesPorPunto={nivelesPorPunto} encuadre={encuadre}
-            onAgregar={agregar} onMover={mover} onBorrar={borrar}
+            imagen={imagen} modo={seccion === 'ruta' ? 'agregar' : 'consultar'}
+            onAgregar={agregar} onMover={mover} onBorrar={borrar} onConsultar={consultar}
           />
-        </div>
 
-        {resultado && (
-          <div className="resultados" ref={refResultados}>
-            {(resultado.modelo !== 'modelo' || resultado.fuente_gfs.startsWith('demo') || desactualizado) && (
-              <div className="avisos">
-                {resultado.modelo !== 'modelo' && (
-                  <div className="banda banda--aviso"><span><strong>Modelo de relleno.</strong> Solo para desarrollo: todavía no son predicciones del modelo final.</span></div>
-                )}
-                {resultado.fuente_gfs.startsWith('demo') && (
-                  <div className="banda banda--aviso"><span><strong>GFS de demostración (julio 2024).</strong> No es el pronóstico de hoy.</span></div>
-                )}
-                {desactualizado && (
-                  <div className="banda banda--info">
-                    <span>Cambiaste la ruta o el horario después de calcular.</span>
-                    <button type="button" className="boton boton--primario boton--chico" onClick={calcular} disabled={cargando}>Volver a calcular</button>
-                  </div>
-                )}
-              </div>
-            )}
-            <div className={`seccion ${desactualizado ? 'atenuado' : ''}`}>
-              <Veredicto r={resultado} conAsistente={!!salud?.asistente} />
-            </div>
+          <aside className={`panel ${hoja ? 'panel--abierto' : ''}`} aria-labelledby="t-panel">
+            <button type="button" className="panel__asa" onClick={() => setHoja(h => !h)} aria-expanded={hoja}>
+              <span className="panel__agarre" aria-hidden="true" />
+              {icono}
+              <span>{TITULOS[seccion]}</span>
+            </button>
+            <h2 className="panel__titulo" id="t-panel">{icono}{TITULOS[seccion]}</h2>
+            <div className="panel__cuerpo">{contenido}</div>
+          </aside>
 
-            <div className={`seccion ${desactualizado ? 'atenuado' : ''}`}>
-              <TituloSeccion n={1} titulo="Tu mejor hora de salida" detalle="Punto por punto, y las otras horas que también sirven" />
-              <div className="resultados__principal">
-                <Recomendacion r={resultado} />
-                <div className="columna">
-                  <ResumenGFS r={resultado} />
-                  <Alternativas r={resultado} />
-                </div>
-              </div>
-            </div>
+          {grilla && infoMapa && capa && (
+            <>
+              <BarraHoras horas={infoMapa.horas_texto} hora={hora} onHora={setHora} desdeAhora={!infoMapa.demo} />
+              <Leyenda capa={capa} />
+            </>
+          )}
 
-            <div className={`seccion ${desactualizado ? 'atenuado' : ''}`}>
-              <TituloSeccion n={2} titulo="Hora a hora" detalle="Cómo cambia el clima en cada punto de tu ruta" />
-              <GraficoSeries r={resultado} />
-              <MatrizRiesgo r={resultado} />
-            </div>
-
-            {salud?.asistente && (
-              <div className="seccion">
-                <TituloSeccion n={3} titulo="¿Dudas?" detalle="Pregunta lo que quieras sobre este resultado" />
-                <Asistente key={`${resultado.generado_utc}|${firmaCalculada}`} r={resultado} />
-              </div>
-            )}
-          </div>
-        )}
-      </main>
-      <footer className="pie">
-        <p><strong>Información orientativa.</strong> No reemplaza el pronóstico oficial del SENAMHI ni el criterio de un guía.</p>
-        {resultado && <p>Modelo: {resultado.modelo_descripcion}. Fuente: {resultado.fuente_gfs}.</p>}
-        <p>Hackathon IA PUCP 2026 · Equipo Novatech · Data: DSC PUCP y Grupo IA-PUCP (Carhuancho et al., 2025).</p>
-      </footer>
-    </>
-  )
-}
-
-function TituloSeccion({ n, titulo, detalle }: { n: number; titulo: string; detalle: string }) {
-  return (
-    <header className="seccion__titulo">
-      <span className="seccion__num" aria-hidden="true">{n}</span>
-      <div>
-        <h2>{titulo}</h2>
-        <p className="tenue">{detalle}</p>
+          <Asistente resultado={resultado} disponible={!!salud?.asistente} abierto={chat} onAbrir={abrirChat} onCerrar={cerrarChat} />
+          {detalle && resultado && <Detalle r={resultado} onCerrar={cerrarDetalle} onPreguntar={abrirChat} />}
+        </main>
       </div>
-    </header>
-  )
-}
-
-/** Cuánto se equivoca el pronóstico global (27 km) en tu ruta: el argumento del producto. */
-function ResumenGFS({ r }: { r: RespuestaVentana }) {
-  const difs = (r.mejor?.puntos ?? []).filter(p => p.diferencia_vs_gfs_c != null)
-  if (!difs.length) return null
-  const peor = difs.reduce((a, b) => (Math.abs(b.diferencia_vs_gfs_c!) > Math.abs(a.diferencia_vs_gfs_c!) ? b : a))
-  const d = peor.diferencia_vs_gfs_c!
-  return (
-    <section className="tarjeta resumen-gfs">
-      <span className="sobretitulo">IA a 3 km vs. pronóstico global</span>
-      <div className="resumen-gfs__cifra">{Math.abs(d).toFixed(1)}<small> °C</small></div>
-      <p>
-        Es la mayor diferencia en tu ruta: en <strong>{peor.nombre}</strong> el GFS de 27 km diría {peor.temp_gfs_c?.toFixed(1)} °C y nuestro modelo estima{' '}
-        {peor.temp_c?.toFixed(1)} °C ({d < 0 ? 'más frío' : 'más cálido'}).
-      </p>
-    </section>
+    </div>
   )
 }

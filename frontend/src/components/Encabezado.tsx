@@ -1,38 +1,42 @@
-import type { Salud } from '../api'
+import { IcoMenu, Logo } from './Iconos'
 
-export function Encabezado({ salud, sinConexion }: { salud: Salud | null; sinConexion: boolean }) {
+export type EstadoPronostico =
+  | { tipo: 'cargando' }
+  | { tipo: 'ok'; actualizadoUtc: string }
+  | { tipo: 'guardado' }
+  | { tipo: 'error' }
+
+/** "hoy 13:00" o "08/12 13:00", en hora de Lima. */
+function cuando(iso: string) {
+  const f = new Date(iso)
+  const opc = { timeZone: 'America/Lima' } as const
+  const dia = f.toLocaleDateString('es-PE', opc)
+  const hoy = new Date().toLocaleDateString('es-PE', opc)
+  const hora = f.toLocaleTimeString('es-PE', { ...opc, hour: '2-digit', minute: '2-digit', hour12: false })
+  return dia === hoy ? `hoy ${hora}` : `${f.toLocaleDateString('es-PE', { ...opc, day: '2-digit', month: '2-digit' })} ${hora}`
+}
+
+export function Encabezado({ estado, onMenu }: { estado: EstadoPronostico; onMenu: () => void }) {
+  const [clase, texto, corto] =
+    estado.tipo === 'ok' ? ['ok', `Pronóstico actualizado: ${cuando(estado.actualizadoUtc)}`, `Actualizado ${cuando(estado.actualizadoUtc)}`]
+      : estado.tipo === 'guardado' ? ['aviso', 'Usando último pronóstico guardado', 'Pronóstico guardado']
+        : estado.tipo === 'error' ? ['error', 'Sin pronóstico: revisa la conexión', 'Sin conexión']
+          : ['cargando', 'Cargando pronóstico…', 'Cargando…']
   return (
-    <header className="encabezado">
-      <svg className="encabezado__cordillera" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 120 L0 92 L90 60 L150 78 L250 22 L300 50 L340 38 L430 88 L520 46 L560 60 L640 10 L700 54 L760 40 L850 84 L930 34 L990 58 L1060 28 L1130 70 L1200 52 L1200 120 Z" />
-      </svg>
-      <div className="encabezado__contenido">
-        <div className="marca">
-          <span className="marca__logo" aria-hidden="true">
-            <svg viewBox="0 0 32 32"><path d="M3 26 13 9l4 6 3-4 9 15Z" fill="currentColor" /><path d="m13 9 2.7 4.1-2.7 1.7-2.4-1.5Z" fill="#F5F5DC" /></svg>
-          </span>
-          <div>
-            <h1>Ventana Segura</h1>
-            <p>¿A qué hora salgo para mi ruta? Pronóstico a 3 km con IA en cada punto, a la hora en que llegarás.</p>
-          </div>
-        </div>
-        <div className="estado-sistema" aria-label="Estado del sistema">
-          {salud ? (
-            <>
-              <span className={`pastilla ${salud.modelo === 'modelo' ? 'pastilla--ok' : 'pastilla--aviso'}`}>
-                <i /> {salud.modelo === 'modelo' ? 'Modelo U-Net' : 'Modelo de relleno'}
-              </span>
-              <span className={`pastilla ${salud.demo_gfs ? 'pastilla--aviso' : 'pastilla--ok'}`}>
-                <i /> {salud.demo_gfs ? 'GFS demo (jul 2024)' : 'GFS en vivo'}
-              </span>
-            </>
-          ) : sinConexion ? (
-            <span className="pastilla pastilla--error"><i /> Sin conexión con la API</span>
-          ) : (
-            <span className="pastilla"><i /> Conectando…</span>
-          )}
-        </div>
+    <header className="barra">
+      <button type="button" className="barra__menu" onClick={onMenu} aria-label="Abrir el menú">
+        <IcoMenu />
+      </button>
+      <div className="barra__marca">
+        <span className="barra__logo"><Logo /></span>
+        <h1>Ventana Segura</h1>
+        <p className="barra__lema">¿A qué hora salgo para mi ruta?</p>
       </div>
+      <p className={`estado estado--${clase}`} role="status">
+        <i aria-hidden="true" />
+        <span className="estado__largo">{texto}</span>
+        <span className="estado__corto">{corto}</span>
+      </p>
     </header>
   )
 }

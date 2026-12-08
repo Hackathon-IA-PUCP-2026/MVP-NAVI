@@ -1,7 +1,8 @@
 import type { Dominio, PuntoRuta } from '../api'
 import { altitudRelieve, colorPunto, cruzaMedianoche } from '../util'
+import { IcoCerrar, IcoFlecha, IcoPin } from './Iconos'
 
-interface Props {
+interface PropsRuta {
   dominio: Dominio | null
   nombre: string
   onNombre: (v: string) => void
@@ -10,33 +11,17 @@ interface Props {
   onBorrar: (i: number) => void
   onEjemplo: () => void
   onLimpiar: () => void
-  salidaEntre: [number, number]
-  onSalidaEntre: (v: [number, number]) => void
-  onCalcular: () => void
-  cargando: boolean
+  onSiguiente: () => void
   mensaje: { tipo: 'error' | 'info'; texto: string } | null
 }
 
-const HORAS = Array.from({ length: 24 }, (_, h) => h)
-const PRESETS: { etiqueta: string; rango: [number, number] }[] = [
-  { etiqueta: 'Madrugada alpina', rango: [23, 4] },
-  { etiqueta: 'Temprano', rango: [3, 10] },
-  { etiqueta: 'Todo el día', rango: [0, 23] },
-]
-
-const hh = (h: number) => `${String(h).padStart(2, '0')}:00`
-
-export function EditorRuta(p: Props) {
-  const [h1, h2] = p.salidaEntre
+/** Sección "Mi ruta": nombre y puntos. Los puntos se marcan con clic en el mapa. */
+export function EditorRuta(p: PropsRuta) {
   return (
-    <section className="tarjeta editor" aria-labelledby="t-ruta">
-      <div className="tarjeta__cabecera">
-        <span className="paso">1</span>
-        <div>
-          <h2 id="t-ruta">Tu ruta</h2>
-          <p className="tenue">Marca los puntos en el mapa en el orden en que los recorres.</p>
-        </div>
-      </div>
+    <div className="editor">
+      <p className="ayuda">
+        <IcoPin /> <span>Toca el mapa <strong>en el orden en que recorres</strong> la ruta. Arrastra un punto para moverlo.</span>
+      </p>
 
       <label className="campo">
         <span>Nombre de la ruta</span>
@@ -44,7 +29,7 @@ export function EditorRuta(p: Props) {
       </label>
 
       <div className="acciones-linea">
-        <button type="button" className="boton boton--suave" onClick={p.onEjemplo} disabled={!p.dominio}>
+        <button type="button" className="boton boton--contorno" onClick={p.onEjemplo} disabled={!p.dominio}>
           Usar ruta de ejemplo
         </button>
         <button type="button" className="boton boton--fantasma" onClick={p.onLimpiar} disabled={!p.puntos.length}>
@@ -54,8 +39,8 @@ export function EditorRuta(p: Props) {
 
       {p.puntos.length === 0 ? (
         <div className="vacio">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z" /></svg>
-          <p>Aún no hay puntos. Haz clic en el mapa dentro del recuadro azul, o prueba la ruta de ejemplo.</p>
+          <IcoPin />
+          <p>Aún no hay puntos. Toca el mapa dentro del recuadro azul, o prueba la ruta de ejemplo.</p>
         </div>
       ) : (
         <ol className="lista-puntos">
@@ -100,7 +85,7 @@ export function EditorRuta(p: Props) {
                   </div>
                 </div>
                 <button type="button" className="icono-boton" aria-label={`Borrar ${pt.nombre}`} title="Borrar punto" onClick={() => p.onBorrar(i)}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                  <IcoCerrar />
                 </button>
               </li>
             )
@@ -108,52 +93,76 @@ export function EditorRuta(p: Props) {
         </ol>
       )}
       {p.puntos.length > 0 && (
-        <p className="tenue nota">Si dejas la altitud vacía se usa la del relieve de 3 km (≈). Si la conoces, ponla: la temperatura se corrige por altura.</p>
+        <p className="tenue nota">"Llegas en": horas desde que sales. Si dejas la altitud vacía se usa la del relieve de 3 km (≈).</p>
       )}
+      {p.mensaje && <p className={`mensaje mensaje--${p.mensaje.tipo}`} role="status">{p.mensaje.texto}</p>}
 
-      <div className="tarjeta__cabecera tarjeta__cabecera--sub">
-        <span className="paso">2</span>
-        <div>
-          <h2>¿Entre qué horas puedes salir?</h2>
-          <p className="tenue">Hora de Lima. Se prueban todas las horas de ese rango en las próximas 48 h.</p>
-        </div>
-      </div>
+      <button type="button" className="boton boton--primario boton--ancho" onClick={p.onSiguiente} disabled={p.puntos.length < 2}>
+        Siguiente: elegir horario <IcoFlecha />
+      </button>
+      {p.puntos.length < 2 && <p className="tenue nota centrado">Marca al menos 2 puntos.</p>}
+    </div>
+  )
+}
 
+const HORAS = Array.from({ length: 24 }, (_, h) => h)
+const PRESETS: { etiqueta: string; rango: [number, number] }[] = [
+  { etiqueta: 'Madrugada alpina', rango: [23, 4] },
+  { etiqueta: 'Temprano', rango: [3, 10] },
+  { etiqueta: 'Todo el día', rango: [0, 23] },
+]
+const hh = (h: number) => `${String(h).padStart(2, '0')}:00`
+
+/** Sección "Mejor horario": entre qué horas puedes salir, y el botón de calcular. */
+export function RangoSalida({ salidaEntre, onSalidaEntre, onCalcular, cargando, puedeCalcular, mensaje }: {
+  salidaEntre: [number, number]
+  onSalidaEntre: (v: [number, number]) => void
+  onCalcular: () => void
+  cargando: boolean
+  puedeCalcular: boolean
+  mensaje: { tipo: 'error' | 'info'; texto: string } | null
+}) {
+  const [h1, h2] = salidaEntre
+  return (
+    <div className="rango">
+      <h3 className="panel__subtitulo">¿Entre qué horas puedes salir?</h3>
       <div className="presets" role="group" aria-label="Rangos frecuentes">
         {PRESETS.map(pr => (
           <button
             key={pr.etiqueta}
             type="button"
             className={`chip-boton ${pr.rango[0] === h1 && pr.rango[1] === h2 ? 'activo' : ''}`}
-            onClick={() => p.onSalidaEntre(pr.rango)}
+            aria-pressed={pr.rango[0] === h1 && pr.rango[1] === h2}
+            onClick={() => onSalidaEntre(pr.rango)}
           >
             {pr.etiqueta} <small>{hh(pr.rango[0])}–{hh(pr.rango[1])}</small>
           </button>
         ))}
       </div>
-
       <div className="rango-horas">
         <label className="campo">
           <span>Desde</span>
-          <select value={h1} onChange={e => p.onSalidaEntre([+e.target.value, h2])}>
+          <select value={h1} onChange={e => onSalidaEntre([+e.target.value, h2])}>
             {HORAS.map(h => <option key={h} value={h}>{hh(h)}</option>)}
           </select>
         </label>
-        <span className="rango-horas__guion">→</span>
+        <span className="rango-horas__guion" aria-hidden="true">→</span>
         <label className="campo">
           <span>Hasta</span>
-          <select value={h2} onChange={e => p.onSalidaEntre([h1, +e.target.value])}>
+          <select value={h2} onChange={e => onSalidaEntre([h1, +e.target.value])}>
             {HORAS.map(h => <option key={h} value={h}>{hh(h)}</option>)}
           </select>
         </label>
       </div>
-      {cruzaMedianoche(p.salidaEntre) && <p className="tenue nota">El rango cruza la medianoche: de {hh(h1)} de la noche a {hh(h2)} de la madrugada.</p>}
-
-      <button type="button" className="boton boton--primario boton--grande" onClick={p.onCalcular} disabled={p.cargando}>
-        {p.cargando ? <><span className="girando" aria-hidden="true" /> Calculando…</> : 'Calcular mejor hora de salida'}
+      <p className="tenue nota">
+        Hora de Lima, en las próximas 48 h.
+        {cruzaMedianoche(salidaEntre) && <> Cruza la medianoche: de {hh(h1)} a {hh(h2)} del día siguiente.</>}
+      </p>
+      <button type="button" className="boton boton--primario boton--ancho" onClick={onCalcular} disabled={cargando || !puedeCalcular}>
+        {cargando ? <><span className="girando" aria-hidden="true" /> Calculando…</> : 'Calcular mejor horario'}
       </button>
-      {p.cargando && <p className="tenue nota centrado">La primera vez descarga el pronóstico; puede tardar unos segundos.</p>}
-      {p.mensaje && <p className={`mensaje mensaje--${p.mensaje.tipo}`} role="status">{p.mensaje.texto}</p>}
-    </section>
+      {cargando && <p className="tenue nota centrado">Puede tardar unos segundos la primera vez.</p>}
+      {mensaje && <p className={`mensaje mensaje--${mensaje.tipo}`} role="status">{mensaje.texto}</p>}
+    </div>
   )
 }

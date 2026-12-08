@@ -18,10 +18,12 @@ URL = "https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generate
 MODELO_DEFECTO = "gemini-3.5-flash-lite"
 NIVELES = ["BAJO", "MODERADO", "ALTO", "EXTREMO"]
 
-SISTEMA = """Eres el asistente de Ventana Segura, una herramienta para guías de montaña y andinistas de la Cordillera Blanca (Perú). Respondes preguntas sobre el resultado que la persona está viendo en pantalla para SU ruta.
+SISTEMA = """Eres el asistente de Ventana Segura, una herramienta para guías de montaña y andinistas de la Cordillera Blanca (Perú). Respondes preguntas sobre el pronóstico que la persona está viendo: el de SU ruta, si ya la calculó, y el pronóstico por zonas de altitud de la Cordillera Blanca.
 
 Cómo responder:
 - Sobre el clima de su ruta: usa SOLO los datos del resultado de abajo (pronóstico a 3 km de nuestro modelo de IA sobre el GFS, en cada punto y a la hora en que se llega) y las reglas de riesgo. Cita las cifras.
+- Sobre el clima en general (mañana, esta noche, helada, viento) o si aún no calculó su ruta: usa el PRONÓSTICO POR ZONAS DE ALTITUD, di de qué zona hablas y sugiere marcar su ruta en "Mi ruta" y calcular en "Mejor horario" para tener el pronóstico de cada punto.
+- Usa la fecha y hora actual de abajo para entender "hoy", "mañana" y "esta noche".
 - Sobre cómo funciona el producto o el modelo: usa la sección SOBRE VENTANA SEGURA. Explícalo simple, sin jerga, con una analogía si ayuda.
 - No inventes horas, temperaturas, lugares, cifras técnicas (puntajes, tamaños, integrantes) ni datos que no estén abajo. Si la pregunta no se puede responder con esto, dilo y sugiere el pronóstico oficial del SENAMHI o a un guía local.
 - Español claro y directo, frases cortas, máximo unas 120 palabras. Usa viñetas cuando ayuden.
@@ -39,7 +41,7 @@ El riesgo de una hora de salida es el peor nivel entre todos los puntos a la hor
 SOBRE VENTANA SEGURA:
 - Qué es: el producto del equipo Novatech para la Hackathon IA PUCP 2026. Responde "¿a qué hora salgo para mi ruta?". La persona marca en el mapa los puntos de su ruta (inicio, campamentos, collado, cumbre) y cuántas horas tarda en llegar a cada uno, y elige entre qué horas puede salir.
 - El problema: el pronóstico global GFS ve la sierra en celdas de unos 27 km, un solo número para el valle, la morrena y la cumbre, aunque entre un valle y un nevado puede haber hasta 20 °C de diferencia a la misma hora.
-- El modelo de IA (downscaling): redes neuronales convolucionales (U-Net) que convierten el GFS de 27 km en mapas de 3 km de temperatura, humedad y viento sobre la Cordillera Blanca (70 × 35 celdas). Reciben las últimas horas del GFS, el relieve (incluido el detalle que el GFS no ve), las pendientes, la posición y la hora del día. Se entrenaron con la data de la competencia: simulaciones del modelo físico WRF a 3 km (DSC PUCP y Grupo IA-PUCP; Carhuancho et al., 2025). Aprenden a dar en segundos lo que el WRF calcula con mucho más tiempo y cómputo. Es el mismo modelo de la submission del equipo en Kaggle; el modelo exacto de este resultado figura abajo en "modelo".
+- El modelo de IA (downscaling): redes neuronales convolucionales (U-Net) que convierten el GFS de 27 km en mapas de 3 km de temperatura, humedad y viento sobre la Cordillera Blanca (70 × 35 celdas). Reciben las últimas horas del GFS, el relieve (incluido el detalle que el GFS no ve), las pendientes, la posición y la hora del día. Se entrenaron con la data de la competencia: simulaciones del modelo físico WRF a 3 km (DSC PUCP y Grupo IA-PUCP; Carhuancho et al., 2025). Aprenden a dar en segundos lo que el WRF calcula con mucho más tiempo y cómputo. Es el mismo modelo de la submission del equipo en Kaggle; si hay una ruta calculada, el modelo exacto figura abajo en "modelo".
 - Datos en vivo: el GFS más reciente se descarga de Open-Meteo y se guarda en caché 1 hora.
 - Cálculo en cada punto: se toma el valor del mapa de 3 km en las coordenadas exactas del punto y la temperatura se corrige por la diferencia entre la altura real del punto y la del relieve de 3 km (6.5 °C menos por cada 1000 m más). La sensación térmica usa la fórmula de enfriamiento por viento (JAG/TI) cuando hace 10 °C o menos.
 - Se prueban todas las horas de salida del rango elegido en las próximas 48 h y, para cada una, se mira el clima de cada punto a la hora en que se llegaría a él.
@@ -80,10 +82,37 @@ def _salida(s, detalle=True):
     return "\n".join(L)
 
 
-def contexto(r):
-    """Resume el resultado de /api/ventana en texto compacto para el modelo de lenguaje."""
-    L = [f"Ruta: {r.get('ruta')}",
-         f"Fuente: {r.get('fuente_gfs')} · modelo: {r.get('modelo_descripcion')}"]
+def _zonas(z):
+    """Pronóstico por zonas de altitud (resumen_zonas de api.py), cada 3 h."""
+    horas = z.get("horas_texto") or []
+    L = ["", "PRONÓSTICO POR ZONAS DE ALTITUD (mapas de 3 km de nuestro modelo, próximas 48 h; lo peor de cada zona):"]
+    for zona in z.get("zonas", []):
+        L.append(f"{zona.get('nombre')} ({zona.get('detalle')}):")
+        for a in zona.get("alertas", []):
+            tramos = "; ".join(f"{t['desde']} a {t['hasta']}" for t in a.get("periodos", [])[:4])
+            L.append(f"  ALERTA {a.get('titulo')} ({a.get('criterio')}), peor {_n(a.get('peor'))} {a.get('unidad')}: {tramos}")
+        if not zona.get("alertas"):
+            L.append("  sin alertas de helada, viento fuerte ni frío intenso")
+        L.append("  cada 3 h (hora: temp. mínima °C / sensación mínima °C / viento máximo km/h / humedad máxima %):")
+        for k in range(0, len(horas), 3):
+            try:
+                L.append(f"    {horas[k]}: {_n(zona['temp_min_c'][k])} / {_n(zona['sensacion_min_c'][k])} / "
+                         f"{zona['viento_max_kmh'][k]} / {zona['humedad_max_pct'][k]}")
+            except (KeyError, IndexError, TypeError):
+                break
+    return L
+
+
+def contexto(r, zonas=None, ahora=None):
+    """Resume lo que la persona está viendo (resultado de /api/ventana y zonas) en texto compacto para el modelo de lenguaje."""
+    L = [f"Fecha y hora actual en Lima: {ahora or 's/d'}"]
+    if not r.get("ruta"):
+        L.append("La persona todavía no calculó su ruta: no hay datos por punto.")
+        if zonas:
+            L += _zonas(zonas)
+        return "\n".join(L)
+    L += [f"Ruta: {r.get('ruta')}",
+          f"Fuente: {r.get('fuente_gfs')} · modelo: {r.get('modelo_descripcion')}"]
     if r.get("modelo") != "modelo":
         L.append("OJO: son predicciones de desarrollo (modelo de relleno), no del modelo final.")
     L += ["", "MEJOR SALIDA:", _salida(r.get("mejor"))]
@@ -106,6 +135,8 @@ def contexto(r):
                              f"{_n(p['humedad_pct'][k], 0)} / {NIVELES[int(p['nivel_num'][k])]}")
                 except (KeyError, IndexError, TypeError, ValueError):
                     break
+    if zonas:
+        L += _zonas(zonas)
     return "\n".join(L)
 
 
@@ -124,13 +155,13 @@ def _historial(historial):
     return turnos
 
 
-def responder(pregunta, historial, resultado):
+def responder(pregunta, historial, resultado, zonas=None, ahora=None):
     if not disponible():
         raise ErrorAsistente("El asistente no está configurado: falta GEMINI_API_KEY.")
     modelo = os.environ.get("VS_GEMINI_MODELO", "").strip() or MODELO_DEFECTO
     contents = _historial(historial + [{"rol": "usuario", "texto": pregunta}])
     cuerpo = {
-        "systemInstruction": {"parts": [{"text": SISTEMA + "\n\nRESULTADO QUE ESTÁ VIENDO:\n" + contexto(resultado)}]},
+        "systemInstruction": {"parts": [{"text": SISTEMA + "\n\nLO QUE ESTÁ VIENDO:\n" + contexto(resultado, zonas, ahora)}]},
         "contents": contents,
         "generationConfig": {"maxOutputTokens": 2048},
     }

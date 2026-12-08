@@ -96,6 +96,46 @@ export interface RespuestaVentana {
   aviso: string
 }
 
+export interface PeriodoAlerta { desde: string; hasta: string; horas: number }
+
+export interface AlertaZona {
+  tipo: 'helada' | 'viento' | 'frio'
+  titulo: string
+  criterio: string
+  peor: number
+  unidad: string
+  periodos: PeriodoAlerta[]
+}
+
+export interface ZonaMapa {
+  nombre: string
+  detalle: string
+  desde_m: number
+  hasta_m: number | null
+  alertas: AlertaZona[]
+  temp_min_c: number[]
+  sensacion_min_c: number[]
+  viento_max_kmh: number[]
+  humedad_max_pct: number[]
+}
+
+/** /api/mapa: mapas de 3 km hora por hora, codificados en base64 ([hora][fila sur->norte][columna oeste->este]). */
+export interface RespuestaMapa {
+  fuente_gfs: string
+  demo: boolean
+  modelo: 'modelo' | 'relleno'
+  modelo_descripcion: string
+  actualizado_utc: string
+  horas: string[]
+  horas_texto: string[]
+  filas: number
+  columnas: number
+  temp_c_x10: string // int16 little-endian, °C x 10
+  viento_kmh: string // uint8
+  humedad_pct: string // uint8
+  zonas: ZonaMapa[]
+}
+
 async function leer<T>(r: Response): Promise<T> {
   let cuerpo: unknown = null
   try {
@@ -124,7 +164,8 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(p),
     }).then(r => leer<RespuestaVentana>(r)),
-  asistente: (p: { pregunta: string; historial: MensajeChat[]; resultado: RespuestaVentana }) =>
+  mapa: () => fetch('/api/mapa').then(r => leer<RespuestaMapa>(r)),
+  asistente: (p: { pregunta: string; historial: MensajeChat[]; resultado: RespuestaVentana | Record<string, never> }) =>
     fetch('/api/asistente', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

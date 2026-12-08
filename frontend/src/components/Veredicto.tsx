@@ -3,7 +3,7 @@ import type { PuntoSalida, RespuestaVentana } from '../api'
 import { kmh, nivelNum, partirTexto, razonesRiesgo } from '../util'
 
 /** El resultado en 3 o 4 frases simples, para entenderlo sin leer las tablas. */
-export function Veredicto({ r, conAsistente }: { r: RespuestaVentana; conAsistente: boolean }) {
+export function Veredicto({ r, onPreguntar }: { r: RespuestaVentana; onPreguntar?: () => void }) {
   const m = r.mejor
   if (!m || !m.puntos.length) return null
   const n = nivelNum(m.nivel)
@@ -56,11 +56,11 @@ export function Veredicto({ r, conAsistente }: { r: RespuestaVentana; conAsisten
       <ul className="veredicto__lista">
         {frases.map((f, i) => <li key={i} className={f.alerta ? 'alerta' : undefined}>{f.texto}</li>)}
       </ul>
-      {conAsistente && (
+      {onPreguntar && (
         <div className="veredicto__pie">
           <span className="tenue">¿Te queda alguna duda sobre este resultado?</span>
           <button type="button" className="boton boton--suave boton--chico"
-                  onClick={() => document.getElementById('asistente')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                  onClick={onPreguntar}>
             Pregúntale al asistente
           </button>
         </div>

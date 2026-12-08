@@ -1,60 +1,95 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type MensajeChat, type RespuestaVentana } from '../api'
+import { IcoAsistente, IcoCerrar, IcoEnviar } from './Iconos'
 
-const SUGERENCIAS = [
-  '¿Por qué esa es la mejor hora?',
-  '¿Qué ropa y equipo llevo?',
-  '¿Qué pasa si salgo 2 horas más tarde?',
-  '¿Cuál es el tramo más peligroso?',
-]
+const SUGERENCIAS = ['¿Es seguro subir mañana?', '¿A qué hora hace menos viento?', '¿Habrá helada esta noche?']
 
-/** Chat sobre el resultado que el usuario está viendo. El backend responde con Gemini usando solo esas cifras. */
-export function Asistente({ r }: { r: RespuestaVentana }) {
+/**
+ * Asistente de montaña: botón flotante abajo a la derecha y un panel de chat.
+ * Responde con Gemini usando el pronóstico que la persona está viendo (su ruta, si la calculó, y las zonas).
+ * Queda montado al cerrarse, así la conversación no se pierde.
+ */
+export function Asistente({ resultado, disponible, abierto, onAbrir, onCerrar }: {
+  resultado: RespuestaVentana | null
+  disponible: boolean
+  abierto: boolean
+  onAbrir: () => void
+  onCerrar: () => void
+}) {
   const [mensajes, setMensajes] = useState<MensajeChat[]>([])
   const [texto, setTexto] = useState('')
   const [pensando, setPensando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const refChat = useRef<HTMLDivElement>(null)
+  const refTexto = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     const el = refChat.current
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-  }, [mensajes, pensando])
+  }, [mensajes, pensando, abierto])
+
+  useEffect(() => {
+    if (!abierto) return
+    refTexto.current?.focus()
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar() }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [abierto, onCerrar])
 
   async function enviar(pregunta: string) {
     const q = pregunta.trim()
-    if (!q || pensando) return
+    if (!q || pensando || !disponible) return
     const historial = mensajes.slice(-12)
     setMensajes(ms => [...ms, { rol: 'usuario', texto: q }])
     setTexto('')
     setError(null)
     setPensando(true)
     try {
-      const { respuesta } = await api.asistente({ pregunta: q, historial, resultado: r })
+      const { respuesta } = await api.asistente({ pregunta: q, historial, resultado: resultado ?? {} })
       setMensajes(ms => [...ms, { rol: 'asistente', texto: respuesta }])
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo contactar al asistente.')
-      setMensajes(ms => ms.slice(0, -1))   // la pregunta vuelve a la caja para reintentar
+      setMensajes(ms => ms.slice(0, -1)) // la pregunta vuelve a la caja para reintentar
       setTexto(q)
     } finally {
       setPensando(false)
     }
   }
 
-  return (
-    <section className="tarjeta asistente" id="asistente" aria-labelledby="t-asistente">
-      <div className="asistente__cabecera">
-        <span className="asistente__icono" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.7 14.9L2 22l5.3-1.3A10 10 0 1 0 12 2Zm-4 9a1.3 1.3 0 1 1 0 2.6A1.3 1.3 0 0 1 8 11Zm4 0a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Zm4 0a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z" /></svg>
-        </span>
-        <div>
-          <h2 id="t-asistente">Pregúntale al asistente</h2>
-          <p className="tenue">Responde sobre <strong>este</strong> resultado, con las cifras de nuestro modelo a 3 km en cada punto de tu ruta.</p>
-        </div>
-      </div>
+  const saludo = resultado?.mejor
+    ? `Hola. Ya vi tu ruta "${resultado.ruta}". Pregúntame lo que quieras sobre ella: a qué hora salir, qué llevar o qué pasa si sales más tarde.`
+    : 'Hola. ¿A dónde vas? Te digo cómo estará el clima en la Cordillera Blanca, la mejor hora y qué llevar.'
 
-      {(mensajes.length > 0 || pensando) && (
+  return (
+    <>
+      <button type="button" className={`fab ${abierto ? 'fab--abierto' : ''}`} onClick={abierto ? onCerrar : onAbrir}
+              aria-label={abierto ? 'Cerrar el asistente de montaña' : 'Abrir el asistente de montaña'} aria-expanded={abierto}>
+        {abierto ? <IcoCerrar /> : <IcoAsistente />}
+        {!abierto && <span className="fab__punto" aria-hidden="true" />}
+      </button>
+
+      <section className="chat-panel" hidden={!abierto} role="dialog" aria-labelledby="t-asistente">
+        <header className="chat-panel__cabecera">
+          <h2 id="t-asistente">Asistente de montaña</h2>
+          <button type="button" className="chat-panel__cerrar" onClick={onCerrar} aria-label="Cerrar el asistente">
+            <IcoCerrar />
+          </button>
+        </header>
+
         <div className="chat" ref={refChat} aria-live="polite">
+          <div className="burbuja burbuja--asistente">{saludo}</div>
+          {!disponible && (
+            <div className="burbuja burbuja--asistente">
+              El asistente no está activado en este servidor: falta la clave de Gemini. Ver la guía de instalación.
+            </div>
+          )}
+          {disponible && mensajes.length === 0 && (
+            <div className="sugerencias">
+              {SUGERENCIAS.map(s => (
+                <button key={s} type="button" className="chip-boton" onClick={() => enviar(s)} disabled={pensando}>{s}</button>
+              ))}
+            </div>
+          )}
           {mensajes.map((m, i) => (
             <div key={i} className={`burbuja burbuja--${m.rol}`}>
               {m.rol === 'asistente' ? <TextoSimple texto={m.texto} /> : m.texto}
@@ -66,36 +101,30 @@ export function Asistente({ r }: { r: RespuestaVentana }) {
             </div>
           )}
         </div>
-      )}
 
-      {mensajes.length === 0 && (
-        <div className="sugerencias">
-          {SUGERENCIAS.map(s => (
-            <button key={s} type="button" className="chip-boton" onClick={() => enviar(s)} disabled={pensando}>{s}</button>
-          ))}
-        </div>
-      )}
+        {error && <p className="mensaje mensaje--error chat-panel__error" role="alert">{error}</p>}
 
-      {error && <div className="banda banda--error asistente__error"><span>{error}</span></div>}
-
-      <form className="chat-form" onSubmit={e => { e.preventDefault(); void enviar(texto) }}>
-        <textarea
-          value={texto}
-          onChange={e => setTexto(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void enviar(texto) }
-          }}
-          placeholder="Escribe tu pregunta… (Enter para enviar)"
-          maxLength={1000}
-          rows={1}
-          aria-label="Tu pregunta al asistente"
-        />
-        <button type="submit" className="boton boton--primario" disabled={pensando || !texto.trim()}>
-          {pensando ? 'Pensando…' : 'Enviar'}
-        </button>
-      </form>
-      <p className="asistente__nota">Usa Gemini (Google). Puede equivocarse: verifica con las cifras de arriba. No reemplaza al SENAMHI ni a un guía.</p>
-    </section>
+        <form className="chat-form" onSubmit={e => { e.preventDefault(); void enviar(texto) }}>
+          <textarea
+            ref={refTexto}
+            value={texto}
+            onChange={e => setTexto(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void enviar(texto) }
+            }}
+            placeholder="Escribe tu pregunta…"
+            maxLength={1000}
+            rows={1}
+            disabled={!disponible}
+            aria-label="Tu pregunta al asistente"
+          />
+          <button type="submit" className="chat-form__enviar" disabled={pensando || !texto.trim() || !disponible} aria-label="Enviar pregunta">
+            {pensando ? <span className="girando" aria-hidden="true" /> : <IcoEnviar />}
+          </button>
+        </form>
+        <p className="chat-panel__nota">Usa Gemini de Google y puede equivocarse. No reemplaza al SENAMHI ni a un guía.</p>
+      </section>
+    </>
   )
 }
 

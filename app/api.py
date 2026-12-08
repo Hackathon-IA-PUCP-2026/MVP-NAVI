@@ -13,6 +13,7 @@ Endpoints
     GET  /api/salud     estado y qué modelo está cargado ("modelo" o "relleno")
     GET  /api/dominio   límites de la zona, relieve 70x35 y su grilla (para el mapa del front)
     POST /api/ventana   recibe una ruta y devuelve la mejor hora de salida (ver docs/ejemplo_*.json)
+    GET  /api/mapa      mapas de 3 km hora por hora (temperatura, viento, humedad) y alertas por zona de altitud
     POST /api/asistente responde una pregunta sobre el resultado que el usuario está viendo (Gemini)
 
 Variables de entorno
@@ -21,10 +22,11 @@ Variables de entorno
     GEMINI_API_KEY  clave de Google AI Studio para el asistente (opcional; sin ella la web lo oculta).
                     También se lee del archivo .env en la raíz del repo (no se sube: está en .gitignore).
 """
+import base64
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, List, Literal, Optional
 
@@ -209,6 +211,98 @@ def ventana(ruta: Ruta):
     }
 
 
+# ---------------------------------------------------------------------------
+# Mapa de 3 km y alertas por zona (solo lectura: reusa el pronóstico en caché de /api/ventana)
+# ---------------------------------------------------------------------------
+ZONAS = [  # bandas de altitud del relieve de 3 km
+    ("Zonas bajas", "menos de 2 500 m", 0, 2500),
+    ("Valles", "2 500 a 3 500 m, como Huaraz", 2500, 3500),
+    ("Quebradas y punas", "3 500 a 4 500 m: quebradas, lagunas y campamentos base", 3500, 4500),
+    ("Alta montaña", "más de 4 500 m: nevados y campamentos altos", 4500, None),
+]
+
+
+def _campos(Y):
+    """Y (horas, 70, 35, [RH, T, U, V]) -> temperatura °C, viento m/s, humedad %."""
+    return Y[..., 1] - 273.15, np.hypot(Y[..., 2], Y[..., 3]), np.clip(Y[..., 0], 0, 100)
+
+
+def _hora_lima(times):
+    return [datetime.strptime(t, "%Y%m%d%H") - timedelta(hours=5) for t in times]
+
+
+def _periodos(activo, lima):
+    """Tramos seguidos de horas con la alerta activa."""
+    out, i = [], 0
+    while i < len(activo):
+        if activo[i]:
+            j = i
+            while j + 1 < len(activo) and activo[j + 1]:
+                j += 1
+            out.append({"desde": rs._fh(lima[i]), "hasta": rs._fh(lima[j]), "horas": j - i + 1})
+            i = j + 1
+        else:
+            i += 1
+    return out
+
+
+def resumen_zonas(Y, times):
+    """Por zona de altitud y hora: lo peor que da el modelo, y las alertas con los umbrales de ruta_segura.nivel."""
+    lima = _hora_lima(times)
+    T, V, RH = _campos(Y)
+    ST = rs.sensacion_termica(T, V)
+    dem = STATIC["dem"]
+    zonas = []
+    for nombre, detalle, a, b in ZONAS:
+        m = (dem >= a) & (dem < (b if b is not None else np.inf))
+        if not m.any():
+            continue
+        tmin, stmin, vmax, rhmax = T[:, m].min(1), ST[:, m].min(1), V[:, m].max(1), RH[:, m].max(1)
+        alertas = []
+        for tipo, titulo, criterio, activo, peor, unidad in [
+            ("helada", "Helada", "temperatura bajo 0 °C", tmin < 0, tmin.min(), "°C"),
+            ("viento", "Viento fuerte", "viento desde 43 km/h", vmax >= 12, vmax.max() * 3.6, "km/h"),
+            ("frio", "Frío intenso", "sensación térmica bajo -15 °C", stmin < -15, stmin.min(), "°C"),
+        ]:
+            if activo.any():
+                alertas.append({"tipo": tipo, "titulo": titulo, "criterio": criterio, "peor": round(float(peor), 1),
+                                "unidad": unidad, "periodos": _periodos(activo, lima)})
+        zonas.append({
+            "nombre": nombre, "detalle": detalle, "desde_m": a, "hasta_m": b, "alertas": alertas,
+            "temp_min_c": np.round(tmin, 1).tolist(), "sensacion_min_c": np.round(stmin, 1).tolist(),
+            "viento_max_kmh": np.round(vmax * 3.6).astype(int).tolist(), "humedad_max_pct": np.round(rhmax).astype(int).tolist(),
+        })
+    return {"horas_texto": [rs._fh(d) for d in lima], "zonas": zonas}
+
+
+def _b64(a, dtype):
+    return base64.b64encode(np.ascontiguousarray(a, dtype=dtype).tobytes()).decode("ascii")
+
+
+@app.get("/api/mapa")
+def mapa():
+    """Mapas de 3 km del modelo para las próximas 48 h y alertas por zona. Mismo pronóstico (y caché) que /api/ventana."""
+    try:
+        Y, X, times, fuente = pronostico(48)
+    except Exception as e:                               # p. ej. Open-Meteo caído o sin internet
+        raise HTTPException(status_code=503, detail=f"No se pudo obtener el pronóstico: {e}")
+    T, V, RH = _campos(Y)
+    lima = _hora_lima(times)
+    hit = _CACHE.get((48, None, None, DEMO))
+    actualizado = datetime.fromtimestamp(hit["t"], timezone.utc) if hit else datetime.now(timezone.utc)
+    return {
+        "fuente_gfs": fuente, "demo": DEMO, "modelo": PRED.tipo, "modelo_descripcion": PRED.describir(),
+        "actualizado_utc": actualizado.isoformat(timespec="seconds"),
+        "horas": [d.isoformat() for d in lima], "horas_texto": [rs._fh(d) for d in lima],
+        "filas": int(Y.shape[1]), "columnas": int(Y.shape[2]),
+        # [hora][fila sur -> norte][columna oeste -> este], little-endian, en base64
+        "temp_c_x10": _b64(np.round(T * 10), "<i2"),
+        "viento_kmh": _b64(np.clip(np.round(V * 3.6), 0, 255), "u1"),
+        "humedad_pct": _b64(np.round(RH), "u1"),
+        **resumen_zonas(Y, times),
+    }
+
+
 class MensajeChat(BaseModel):
     rol: Literal["usuario", "asistente"]
     texto: str = Field(..., max_length=4000)
@@ -217,15 +311,21 @@ class MensajeChat(BaseModel):
 class Pregunta(BaseModel):
     pregunta: str = Field(..., min_length=1, max_length=1000)
     historial: List[MensajeChat] = Field([], max_length=20, description="turnos anteriores de esta conversación")
-    resultado: dict = Field(..., description="la respuesta de /api/ventana que el usuario está viendo")
+    resultado: dict = Field(..., description="la respuesta de /api/ventana que el usuario está viendo ({} si aún no calculó su ruta)")
 
 
 @app.post("/api/asistente")
 def asistente(p: Pregunta):
     if not asis.disponible():
         raise HTTPException(status_code=503, detail="El asistente no está configurado (falta GEMINI_API_KEY).")
+    zonas = None
+    hit = _CACHE.get((48, None, None, DEMO))              # pronóstico por zonas, si ya está calculado (lo pide el mapa)
+    if hit and time.time() - hit["t"] < CACHE_S:
+        zonas = resumen_zonas(hit["Y"], hit["times"])
+    ahora = rs._fh(datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=5))
     try:
-        texto = asis.responder(p.pregunta.strip(), [m.model_dump() for m in p.historial], p.resultado)
+        texto = asis.responder(p.pregunta.strip(), [m.model_dump() for m in p.historial], p.resultado,
+                               zonas=zonas, ahora=ahora)
     except asis.ErrorAsistente as e:
         raise HTTPException(status_code=502, detail=str(e))
     return {"respuesta": texto}
