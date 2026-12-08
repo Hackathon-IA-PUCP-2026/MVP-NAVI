@@ -1,14 +1,3 @@
----
-title: Ventana Segura
-emoji: 🏔️
-colorFrom: yellow
-colorTo: gray
-sdk: docker
-app_port: 7860
-short_description: ¿A qué hora salgo a mi ruta en la Cordillera Blanca?
-pinned: false
----
-
 # Ventana Segura · Cordillera Blanca
 
 **¿A qué hora salgo para MI ruta?** Un producto para guías de montaña y andinistas, construido sobre un modelo de IA que baja el pronóstico global (GFS, 27 km) a mapas de 3 km de temperatura, viento y humedad.
@@ -62,9 +51,15 @@ También por consola: `python app/ruta_segura.py --demo` o `python app/ruta_segu
 
 El pronóstico GFS se guarda en caché (1 hora) para no agotar el límite gratuito de Open-Meteo.
 
-### Demo en línea
+### Demo con URL pública (opcional)
 
-**[URL DEL SPACE]** (Hugging Face Spaces, gratis). Si lleva días sin visitas tarda ~1 minuto en despertar. Cómo se despliega: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md). La cabecera `---` al inicio de este README es la configuración que lee Hugging Face.
+Para mostrarla en vivo fuera de tu red, con la app corriendo, abre un túnel gratis de Cloudflare (no pide cuenta):
+
+```bash
+cloudflared tunnel --url http://localhost:8000
+```
+
+Imprime una URL `https://….trycloudflare.com` que funciona mientras la laptop y la app sigan encendidas; cambia cada vez que se abre el túnel. Para un servidor permanente hay un `Dockerfile` listo: ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
 ## Reproducir la submission de Kaggle
 
@@ -85,7 +80,7 @@ docs/arquitectura/     modelo C4 de la arquitectura (Structurizr DSL) y cómo ve
 train/submission_notebook.ipynb   entrenamiento + submission
 models/                pesos del modelo final (o link a ellos) y mezcla.json
 train/verificar_producto.py       comprueba que el producto usa el mismo modelo que la submission
-Dockerfile             despliegue en Hugging Face Spaces (ver docs/DESPLIEGUE.md)
+Dockerfile             despliegue en un servidor con Docker (ver docs/DESPLIEGUE.md)
 app/preparar_despliegue.py        al arrancar en el servidor, arma data/static.npz y baja los pesos
 REPORTE_PRODUCTO.md    reporte para el jurado
 ```
