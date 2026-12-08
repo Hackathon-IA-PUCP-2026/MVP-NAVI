@@ -1,0 +1,12 @@
+{
+  "descripcion": "Mezcla Novatech (redes de sub_big42)",
+  "modelos": [
+    {"carpeta": "unet128_h12_s42", "peso": 0.08125},
+    {"carpeta": "unet128_h6_s42",  "peso": 0.08125},
+    {"carpeta": "unet384_h6_s42",  "peso": 0.1625},
+    {"carpeta": "unet384_h12_s42", "peso": 0.1625},
+    {"carpeta": "unet256_h6_s7",   "peso": 0.1625},
+    {"carpeta": "cnn_h6_s42",      "peso": 0.35}
+  ],
+  "sesgo": {"T": -0.1}
+}
