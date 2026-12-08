@@ -1,4 +1,4 @@
-import type { Dominio, Nivel, PuntoRuta } from './api'
+import type { Dominio, Nivel, PuntoRuta, PuntoSalida } from './api'
 import { NIVELES } from './api'
 
 /** Colores de cada punto (mapa y gráfico): tonos sobrios que combinan con la paleta y no se confunden con los de riesgo. */
@@ -65,3 +65,12 @@ export function rutaEjemplo(d: Dominio): PuntoRuta[] {
 
 /** Rango de horas que cruza la medianoche (p. ej. 22 a 4). */
 export const cruzaMedianoche = ([h1, h2]: [number, number]) => h1 > h2
+
+/** Por qué un punto tiene riesgo: mismos umbrales que el backend (ruta_segura.nivel). */
+export function razonesRiesgo(p: PuntoSalida): string[] {
+  const r: string[] = []
+  if (p.sensacion_c != null && p.sensacion_c < -5) r.push(`sensación térmica de ${p.sensacion_c.toFixed(0)} °C`)
+  if (p.viento_ms != null && p.viento_ms >= 8) r.push(`viento de ${(p.viento_ms * 3.6).toFixed(0)} km/h`)
+  if (p.humedad_pct != null && p.humedad_pct >= 95) r.push(`humedad de ${p.humedad_pct.toFixed(0)} % (nube o niebla probable)`)
+  return r
+}

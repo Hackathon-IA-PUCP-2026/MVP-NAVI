@@ -18,23 +18,76 @@ Le das los puntos de tu ruta (inicio, campamento, collado, cumbre) y cuánto tar
 2. Toma el valor del modelo **en cada punto de tu ruta**, lo corrige por la altura real del punto y calcula temperatura, **sensación térmica** (con viento) y humedad.
 3. Prueba **todas las horas de salida** posibles y mide el riesgo (frío, viento, nubosidad) en cada punto **a la hora en que llegarías a él**.
 4. Te recomienda la mejor ventana de salida, te dice cuáles evitar y **dónde el GFS común se queda corto** (diferencia de temperatura frente al pronóstico de 27 km).
+5. Lo resume **en palabras simples** y, si configuras una clave de Gemini, un **asistente** responde tus dudas sobre ese resultado usando solo sus cifras (opcional: sin clave, todo lo demás funciona igual).
 
 Salida: un informe en texto y un gráfico en `app/salidas/`.
 
-## Instalar y ejecutar
+## Cómo ejecutarlo
 
-Solo necesitas Python 3.10+. **No hace falta Node**: la web ya viene compilada en `app/web/` y la sirve el mismo backend.
+**Guía completa paso a paso, con problemas frecuentes: [docs/GUIA_EJECUCION.md](docs/GUIA_EJECUCION.md).**
 
-```bash
-git clone [URL DE ESTE REPOSITORIO] && cd [CARPETA]
-pip install -r requirements.txt
-# data/static.npz: relieve y coordenadas, de la pestaña Data de Kaggle (kaggle.com/competitions/hackathon-ia-pucp-2026)
-# models/: pesos del modelo final y mezcla.json (ver models/README.md)
+Solo necesitas **Python 3.10+**. **No hace falta Node**: la web ya viene compilada en `app/web/` y la sirve el mismo backend.
 
-python -m uvicorn api:app --app-dir app
+**1. Bajar el código e instalar** (Windows, PowerShell):
+
+```powershell
+git clone https://github.com/Hackathon-IA-PUCP-2026/MVP-Ventana-Segura-.git
+cd MVP-Ventana-Segura-
+py -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-Abre **http://localhost:8000**, marca tu ruta en el mapa (o "Usar ruta de ejemplo") y pulsa **Calcular**. La documentación de la API está en http://localhost:8000/docs.
+**2. Data:** baja `static.npz` de la [pestaña Data de la competencia en Kaggle](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data) y ponlo en `data/`. Ver [data/README.md](data/README.md).
+
+**3. Pesos del modelo:** van en `models/`; el link y el formato están en [models/README.md](models/README.md). Sin ellos, la app arranca con un modelo de relleno y lo avisa.
+
+**4. Asistente de IA (opcional):** usa Gemini de Google.
+
+1. Crea una clave en https://aistudio.google.com/apikey.
+2. Copia el ejemplo y ábrelo con `Copy-Item .env.example .env` y `notepad .env`.
+3. Pega la clave después de `GEMINI_API_KEY=` y guarda.
+
+El archivo `.env` no se sube al repositorio. Sin clave, la web oculta el asistente.
+
+**5. Arrancar:**
+
+```powershell
+.venv\Scripts\python -m uvicorn api:app --app-dir app --port 8000
+```
+
+**6. Usar:** abre **http://localhost:8000**, pulsa **"Usar ruta de ejemplo"** (o marca tus puntos en el mapa) y luego **"Calcular mejor hora de salida"**. Para apagar la app, presiona Ctrl+C.
+
+Para comprobar que todo está bien, abre http://localhost:8000/api/salud:
+
+- `"modelo"` dice qué cargó: `"modelo"` son los pesos finales y `"relleno"` significa que no hay pesos.
+- `"asistente"` dice si el asistente está activo.
+
+La documentación de la API está en http://localhost:8000/docs.
+
+En macOS o Linux los pasos son los mismos, cambiando los comandos:
+
+- crear el entorno: `python3 -m venv .venv`;
+- instalar: `.venv/bin/python -m pip install -r requirements.txt`;
+- copiar el ejemplo: `cp .env.example .env`;
+- arrancar: `.venv/bin/python -m uvicorn api:app --app-dir app --port 8000`.
+
+También por consola: `.venv\Scripts\python app/ruta_segura.py --demo` o `--ruta mi_ruta.json` (plantilla en `app/rutas/plantilla.json`).
+
+El pronóstico GFS se guarda en caché (1 hora) para no agotar el límite gratuito de Open-Meteo.
+
+### Demo con URL pública (opcional)
+
+Para mostrarla en vivo fuera de tu red, con la app corriendo, abre un túnel gratis de Cloudflare. No pide cuenta. Se instala una vez con `winget install --id Cloudflare.cloudflared -e`. Después, en otra terminal:
+
+```powershell
+cloudflared tunnel --url http://localhost:8000
+```
+
+Imprime una URL `https://….trycloudflare.com`.
+
+- Funciona mientras la laptop y la app sigan encendidas.
+- La URL cambia cada vez que se abre el túnel.
+- Para un servidor permanente hay un `Dockerfile` listo: ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
 ### Modificar la web (solo para desarrollo)
 
@@ -47,20 +100,6 @@ npm run dev     # http://localhost:5173, recarga al guardar; /api va al backend 
 npm run build   # compila en app/web/: súbelo al repo junto con el código
 ```
 
-También por consola: `python app/ruta_segura.py --demo` o `python app/ruta_segura.py --ruta mi_ruta.json` (plantilla en `app/rutas/plantilla.json`).
-
-El pronóstico GFS se guarda en caché (1 hora) para no agotar el límite gratuito de Open-Meteo.
-
-### Demo con URL pública (opcional)
-
-Para mostrarla en vivo fuera de tu red, con la app corriendo, abre un túnel gratis de Cloudflare (no pide cuenta):
-
-```bash
-cloudflared tunnel --url http://localhost:8000
-```
-
-Imprime una URL `https://….trycloudflare.com` que funciona mientras la laptop y la app sigan encendidas; cambia cada vez que se abre el túnel. Para un servidor permanente hay un `Dockerfile` listo: ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
-
 ## Reproducir la submission de Kaggle
 
 `train/submission_notebook.ipynb`, corrido de principio a fin solo con la data oficial (`data/`), entrena el modelo, valida con corte temporal, genera `submission.csv` y guarda los pesos en `models/`. Corre en Kaggle (GPU T4) o Colab. Semillas fijas, rutas relativas.
@@ -68,13 +107,16 @@ Imprime una URL `https://….trycloudflare.com` que funciona mientras la laptop 
 ## Estructura
 
 ```text
-app/api.py             backend (FastAPI): /api/salud, /api/dominio, /api/ventana; además sirve la web
+app/api.py             backend (FastAPI): /api/salud, /api/dominio, /api/ventana, /api/asistente; además sirve la web
+app/asistente.py       asistente (Gemini): responde dudas sobre el resultado y sobre cómo funciona el producto
+.env.example           plantilla del archivo .env con la clave de Gemini (el .env real no se sube)
 frontend/              código de la web: React + Vite + TypeScript (mapa Leaflet, gráficos Chart.js)
 app/web/               web compilada (npm run build); es lo que ve el usuario en http://localhost:8000
 app/predictor.py       único punto donde se llama al modelo
 app/modelo.py          modelo U-Net (la misma definición que usa el notebook)
 app/ruta_segura.py     lógica del producto: muestreo por punto, sensación térmica, riesgo, ranking de salidas
 app/gfs_forecast.py    descarga del GFS actual (Open-Meteo)
+docs/GUIA_EJECUCION.md guía paso a paso para ejecutar el producto y problemas frecuentes
 docs/                  ejemplos de petición y respuesta de la API
 docs/arquitectura/     modelo C4 de la arquitectura (Structurizr DSL) y cómo verlo
 train/submission_notebook.ipynb   entrenamiento + submission

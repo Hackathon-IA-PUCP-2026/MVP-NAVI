@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, type Dominio, type PuntoRuta, type RespuestaVentana, type Salud } from './api'
 import { Alternativas } from './components/Alternativas'
+import { Asistente } from './components/Asistente'
 import { EditorRuta } from './components/EditorRuta'
 import { Encabezado } from './components/Encabezado'
 import { GraficoSeries } from './components/GraficoSeries'
 import { MapaRuta, type Encuadre } from './components/MapaRuta'
 import { MatrizRiesgo } from './components/MatrizRiesgo'
 import { Recomendacion } from './components/Recomendacion'
+import { Veredicto } from './components/Veredicto'
 import { NOMBRES_SUGERIDOS, dentroDelDominio, rutaEjemplo } from './util'
 
 const MAX_PUNTOS = 12
@@ -121,29 +123,49 @@ export default function App() {
 
         {resultado && (
           <div className="resultados" ref={refResultados}>
-            {resultado.modelo !== 'modelo' && (
-              <div className="banda banda--aviso"><span><strong>Modelo de relleno.</strong> Solo para desarrollo: todavía no son predicciones del modelo final.</span></div>
-            )}
-            {resultado.fuente_gfs.startsWith('demo') && (
-              <div className="banda banda--aviso"><span><strong>GFS de demostración (julio 2024).</strong> No es el pronóstico de hoy.</span></div>
-            )}
-            {desactualizado && (
-              <div className="banda banda--info">
-                <span>Cambiaste la ruta o el horario después de calcular.</span>
-                <button type="button" className="boton boton--primario boton--chico" onClick={calcular} disabled={cargando}>Volver a calcular</button>
+            {(resultado.modelo !== 'modelo' || resultado.fuente_gfs.startsWith('demo') || desactualizado) && (
+              <div className="avisos">
+                {resultado.modelo !== 'modelo' && (
+                  <div className="banda banda--aviso"><span><strong>Modelo de relleno.</strong> Solo para desarrollo: todavía no son predicciones del modelo final.</span></div>
+                )}
+                {resultado.fuente_gfs.startsWith('demo') && (
+                  <div className="banda banda--aviso"><span><strong>GFS de demostración (julio 2024).</strong> No es el pronóstico de hoy.</span></div>
+                )}
+                {desactualizado && (
+                  <div className="banda banda--info">
+                    <span>Cambiaste la ruta o el horario después de calcular.</span>
+                    <button type="button" className="boton boton--primario boton--chico" onClick={calcular} disabled={cargando}>Volver a calcular</button>
+                  </div>
+                )}
               </div>
             )}
-            <div className={`resultados__principal ${desactualizado ? 'atenuado' : ''}`}>
-              <Recomendacion r={resultado} />
-              <div className="columna">
-                <ResumenGFS r={resultado} />
-                <Alternativas r={resultado} />
+            <div className={`seccion ${desactualizado ? 'atenuado' : ''}`}>
+              <Veredicto r={resultado} conAsistente={!!salud?.asistente} />
+            </div>
+
+            <div className={`seccion ${desactualizado ? 'atenuado' : ''}`}>
+              <TituloSeccion n={1} titulo="Tu mejor hora de salida" detalle="Punto por punto, y las otras horas que también sirven" />
+              <div className="resultados__principal">
+                <Recomendacion r={resultado} />
+                <div className="columna">
+                  <ResumenGFS r={resultado} />
+                  <Alternativas r={resultado} />
+                </div>
               </div>
             </div>
-            <div className={desactualizado ? 'atenuado' : ''}>
+
+            <div className={`seccion ${desactualizado ? 'atenuado' : ''}`}>
+              <TituloSeccion n={2} titulo="Hora a hora" detalle="Cómo cambia el clima en cada punto de tu ruta" />
               <GraficoSeries r={resultado} />
               <MatrizRiesgo r={resultado} />
             </div>
+
+            {salud?.asistente && (
+              <div className="seccion">
+                <TituloSeccion n={3} titulo="¿Dudas?" detalle="Pregunta lo que quieras sobre este resultado" />
+                <Asistente key={`${resultado.generado_utc}|${firmaCalculada}`} r={resultado} />
+              </div>
+            )}
           </div>
         )}
       </main>
@@ -153,6 +175,18 @@ export default function App() {
         <p>Hackathon IA PUCP 2026 · Equipo Novatech · Data: DSC PUCP y Grupo IA-PUCP (Carhuancho et al., 2025).</p>
       </footer>
     </>
+  )
+}
+
+function TituloSeccion({ n, titulo, detalle }: { n: number; titulo: string; detalle: string }) {
+  return (
+    <header className="seccion__titulo">
+      <span className="seccion__num" aria-hidden="true">{n}</span>
+      <div>
+        <h2>{titulo}</h2>
+        <p className="tenue">{detalle}</p>
+      </div>
+    </header>
   )
 }
 

@@ -13,17 +13,20 @@ Endpoints
     GET  /api/salud     estado y qué modelo está cargado ("modelo" o "relleno")
     GET  /api/dominio   límites de la zona, relieve 70x35 y su grilla (para el mapa del front)
     POST /api/ventana   recibe una ruta y devuelve la mejor hora de salida (ver docs/ejemplo_*.json)
+    POST /api/asistente responde una pregunta sobre el resultado que el usuario está viendo (Gemini)
 
 Variables de entorno
     VS_DEMO_GFS=1   usa el GFS de test.npz en vez de Open-Meteo. SOLO para desarrollar sin internet
                     o sin gastar el límite de la API. La respuesta lo marca en "fuente_gfs".
+    GEMINI_API_KEY  clave de Google AI Studio para el asistente (opcional; sin ella la web lo oculta).
+                    También se lee del archivo .env en la raíz del repo (no se sube: está en .gitignore).
 """
 import os
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Annotated, List, Optional
+from typing import Annotated, List, Literal, Optional
 
 import numpy as np
 from fastapi import FastAPI, HTTPException
@@ -35,6 +38,20 @@ APP = Path(__file__).resolve().parent
 RAIZ = APP.parent
 sys.path.insert(0, str(APP))
 
+
+def _cargar_env(ruta):
+    """Lee CLAVE=valor de .env sin pisar variables ya definidas (las claves NUNCA van en el código)."""
+    if ruta.exists():
+        for linea in ruta.read_text(encoding="utf-8-sig").splitlines():
+            linea = linea.strip()
+            if linea and not linea.startswith("#") and "=" in linea:
+                k, v = linea.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_cargar_env(RAIZ / ".env")
+
+import asistente as asis                                  # noqa: E402
 import ruta_segura as rs                                  # noqa: E402
 from gfs_forecast import get_gfs_forecast, make_windows   # noqa: E402
 from predictor import Predictor                           # noqa: E402
@@ -105,7 +122,8 @@ def pronostico(horas, desde=None, hasta=None):
 # ---------------------------------------------------------------------------
 @app.get("/api/salud")
 def salud():
-    return {"ok": True, "modelo": PRED.tipo, "descripcion": PRED.describir(), "demo_gfs": DEMO}
+    return {"ok": True, "modelo": PRED.tipo, "descripcion": PRED.describir(), "demo_gfs": DEMO,
+            "asistente": asis.disponible()}
 
 
 @app.get("/api/dominio")
@@ -189,6 +207,28 @@ def ventana(ruta: Ruta):
         "texto": texto, "texto_whatsapp": whatsapp,
         "aviso": "Información orientativa. No reemplaza el pronóstico oficial del SENAMHI ni el criterio de un guía.",
     }
+
+
+class MensajeChat(BaseModel):
+    rol: Literal["usuario", "asistente"]
+    texto: str = Field(..., max_length=4000)
+
+
+class Pregunta(BaseModel):
+    pregunta: str = Field(..., min_length=1, max_length=1000)
+    historial: List[MensajeChat] = Field([], max_length=20, description="turnos anteriores de esta conversación")
+    resultado: dict = Field(..., description="la respuesta de /api/ventana que el usuario está viendo")
+
+
+@app.post("/api/asistente")
+def asistente(p: Pregunta):
+    if not asis.disponible():
+        raise HTTPException(status_code=503, detail="El asistente no está configurado (falta GEMINI_API_KEY).")
+    try:
+        texto = asis.responder(p.pregunta.strip(), [m.model_dump() for m in p.historial], p.resultado)
+    except asis.ErrorAsistente as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    return {"respuesta": texto}
 
 
 # ---------------------------------------------------------------------------

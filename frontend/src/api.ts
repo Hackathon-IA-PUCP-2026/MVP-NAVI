@@ -35,6 +35,12 @@ export interface Salud {
   modelo: 'modelo' | 'relleno'
   descripcion: string
   demo_gfs: boolean
+  asistente?: boolean // true si el backend tiene GEMINI_API_KEY
+}
+
+export interface MensajeChat {
+  rol: 'usuario' | 'asistente'
+  texto: string
 }
 
 export interface PuntoSalida {
@@ -118,4 +124,10 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(p),
     }).then(r => leer<RespuestaVentana>(r)),
+  asistente: (p: { pregunta: string; historial: MensajeChat[]; resultado: RespuestaVentana }) =>
+    fetch('/api/asistente', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(p),
+    }).then(r => leer<{ respuesta: string }>(r)),
 }
