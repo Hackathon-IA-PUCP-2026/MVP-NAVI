@@ -265,6 +265,7 @@ export default function App() {
           colapsado={colapsado} onColapsar={() => setColapsado(c => !c)}
           cajonAbierto={cajon} onCerrarCajon={() => setCajon(false)}
           alertas={alertas} capa={capa} onCapa={setCapa}
+          onMascota={() => { setCajon(false); abrirChat() }}
         />
         <main className={`escenario seccion-${seccion} ${hoja ? 'escenario--hoja' : ''}`}>
           <MapaRuta

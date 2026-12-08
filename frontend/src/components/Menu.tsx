@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import mascota from '../assets/mascota.png'
 import { ESCALAS, type Capa } from '../mapa3km'
 import { IcoAlerta, IcoCerrar, IcoInfo, IcoMapa, IcoMenu, IcoReloj, IcoRuta } from './Iconos'
 
@@ -22,6 +23,8 @@ interface Props {
   alertas: number | null
   capa: Capa | null
   onCapa: (c: Capa | null) => void
+  /** La mascota (el satélite) abre el asistente. */
+  onMascota: () => void
 }
 
 export function Menu(p: Props) {
@@ -63,6 +66,11 @@ export function Menu(p: Props) {
           <span className="menu__rotulo">Capa del mapa</span>
           <SelectorCapa capa={p.capa} onCapa={p.onCapa} />
         </div>
+        <button type="button" className="mascota" onClick={p.onMascota} title={p.colapsado ? '¿Dudas? Pregúntale al asistente' : undefined}
+                aria-label="¿Dudas? Abrir el asistente de montaña">
+          <span className="mascota__globo" aria-hidden="true">¿Dudas? ¡Pregúntame!</span>
+          <img className="mascota__img" src={mascota} alt="" width={224} height={143} />
+        </button>
         <p className="menu__pie">Mapas a 3 km · próximas 48 h</p>
       </nav>
     </>
