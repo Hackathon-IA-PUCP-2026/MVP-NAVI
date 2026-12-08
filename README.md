@@ -3,7 +3,7 @@
 **¿A qué hora salgo para MI ruta?** Un producto para guías de montaña y andinistas, construido sobre un modelo de IA que baja el pronóstico global (GFS, 27 km) a mapas de 3 km de temperatura, viento y humedad.
 
 > Hackathon IA PUCP 2026 · Equipo: **Novatech**
-> Integrantes: **[Nombre 1], [Nombre 2], [Nombre 3]**
+> Integrantes: **Sebastian Ubaldo Pariachi Limahuaya, Vitaly Baca Camargo Arturo, Yeraldi Mercedes Montufar Paiva, Chrus, Christoper Steven Rivas Castillo**
 > Video pitch: **[LINK AL VIDEO]**
 
 ## El problema
