@@ -20,6 +20,7 @@ export const IcoMapa = (p: P) => <Icono {...p}><path d="m3 7 6-3 6 3 6-3v13l-6 3
 export const IcoRuta = (p: P) => <Icono {...p}><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7" /></Icono>
 export const IcoReloj = (p: P) => <Icono {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Icono>
 export const IcoAlerta = (p: P) => <Icono {...p}><path d="M12 3 2 20h20Z" /><path d="M12 10v4M12 17h.01" /></Icono>
+export const IcoEscudo = (p: P) => <Icono {...p}><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6Z" /><path d="m9 12 2 2 4-4" /></Icono>
 export const IcoInfo = (p: P) => <Icono {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Icono>
 export const IcoCopo = (p: P) => <Icono {...p}><path d="M12 2v20M4.2 7l15.6 10M4.2 17 19.8 7" /><path d="m9 4 3 2 3-2M9 20l3-2 3 2" /></Icono>
 export const IcoViento = (p: P) => <Icono {...p}><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8" /></Icono>

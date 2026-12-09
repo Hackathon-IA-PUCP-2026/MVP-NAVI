@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Ventana Segura · diseño tipo app
+   NAVI · diseño tipo app
    Encabezado delgado, menú lateral, mapa a pantalla completa, panel flotante
    (hoja deslizable en móvil) y asistente flotante. Usa los tokens de estilos.css.
    ========================================================================== */
@@ -47,8 +47,9 @@ body { overflow: hidden; }
 }
 
 /* ---------- Estructura ---------- */
-.app { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.app__cuerpo { display: flex; min-height: 0; position: relative; }
+.app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+.app > .barra, .app > .aviso-senamhi { flex: none; }
+.app__cuerpo { display: flex; flex: 1; min-height: 0; position: relative; }
 
 /* ---------- Encabezado ---------- */
 .barra {
@@ -445,34 +446,161 @@ body { overflow: hidden; }
   .barra .estado { margin-left: auto; }
 }
 
-/* ---------- Mascota (el satélite) en el costado del menú: abre el asistente ---------- */
-.mascota {
-  margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 4px;
-  width: 100%; padding: 10px 4px 4px; border: 0; border-radius: 14px; background: transparent; cursor: pointer;
-  font: inherit; color: var(--texto);
-}
-.mascota:hover { background: var(--superficie-2); }
-.mascota:focus-visible { outline: 3px solid color-mix(in srgb, var(--terracota) 55%, transparent); outline-offset: 2px; }
-.menu__pie { margin-top: 4px; }
-.mascota__img {
-  display: block; width: 150px; height: auto;
-  filter: drop-shadow(0 6px 6px rgba(36, 30, 25, .2)); animation: flotar 4s ease-in-out infinite;
-}
+/* ---------- Sati, la mascota 3D, en el costado del menú: tocarla abre el asistente ---------- */
+.mascota { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px 0; }
+.menu__pie { margin-top: 2px; }
 .mascota__globo {
-  position: relative; padding: 6px 12px; border-radius: 12px; font-size: 13px; font-weight: 700; white-space: nowrap;
+  position: relative; z-index: 1; min-height: 34px; padding: 6px 12px; border: 0; border-radius: 12px; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap;
   background: var(--terracota-suave); color: var(--terracota-fuerte);
 }
+.mascota__globo:hover { background: color-mix(in srgb, var(--terracota) 18%, var(--terracota-suave)); }
+.mascota__globo:focus-visible { outline: 3px solid color-mix(in srgb, var(--terracota) 55%, transparent); outline-offset: 2px; }
 .mascota__globo::after {
   content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; border-radius: 2px;
   background: inherit; transform: translateX(-50%) rotate(45deg);
 }
+/* La escena es cuadrada (antena arriba, sombra abajo); se recorta un poco de aire arriba y abajo */
+.sati { position: relative; width: 140px; height: 120px; overflow: hidden; }
+.sati__escena { position: absolute; left: 0; top: -10px; width: 140px; height: 140px; }
+.sati__escena canvas { cursor: grab; }
+.sati__plana {
+  position: absolute; left: 0; top: 50%; width: 100%; height: auto; cursor: pointer;
+  translate: 0 -50%; filter: drop-shadow(0 6px 6px rgba(36, 30, 25, .2)); animation: flotar 4s ease-in-out infinite;
+}
 @keyframes flotar { 50% { transform: translateY(-5px); } }
-@media (prefers-reduced-motion: reduce) { .mascota__img { animation: none; } }
-.menu--colapsado .mascota { padding: 6px 0; }
+@media (prefers-reduced-motion: reduce) { .sati__plana { animation: none; } }
+.menu--colapsado .mascota { padding: 6px 0 0; }
 .menu--colapsado .mascota__globo { display: none; }
-.menu--colapsado .mascota__img { width: 44px; }
+.menu--colapsado .sati { width: 44px; height: 44px; }
+.menu--colapsado .sati__escena { top: 0; width: 44px; height: 44px; }
 @media (max-width: 767px) {
-  .menu.menu--colapsado .mascota { padding: 10px 4px 4px; }
+  .menu.menu--colapsado .mascota { padding: 10px 4px 0; }
   .menu.menu--colapsado .mascota__globo { display: block; }
-  .menu.menu--colapsado .mascota__img { width: 150px; }
+  .menu.menu--colapsado .sati { width: 140px; height: 120px; }
+  .menu.menu--colapsado .sati__escena { top: -10px; width: 140px; height: 140px; }
+}
+
+/* ---------- Franja de aviso de SENAMHI (bajo el encabezado) ---------- */
+.aviso-senamhi {
+  display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 4px 8px 4px 16px; position: relative; z-index: 1050;
+  background: var(--n1-suave); border-bottom: 1px solid color-mix(in srgb, var(--n1) 45%, transparent); font-size: 14px;
+}
+.aviso-senamhi__etiqueta {
+  flex: none; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .05em;
+  background: var(--n1); color: var(--n1-texto);
+}
+.aviso-senamhi__texto { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aviso-senamhi__enlace { flex: none; font-weight: 600; white-space: nowrap; color: var(--terracota-fuerte); text-underline-offset: 3px; }
+.aviso-senamhi__corto { display: none; }
+.aviso-senamhi__cerrar {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer;
+  border: 0; border-radius: 9px; background: transparent; color: var(--tenue);
+}
+.aviso-senamhi__cerrar:hover { background: color-mix(in srgb, var(--n1) 22%, transparent); color: var(--texto); }
+.aviso-senamhi__enlace:focus-visible, .aviso-senamhi__cerrar:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--terracota) 55%, transparent); outline-offset: 2px; border-radius: 6px;
+}
+@media (max-width: 767px) {
+  .aviso-senamhi { gap: 8px; padding: 2px 2px 2px 10px; font-size: 13px; }
+  .aviso-senamhi__largo { display: none; }
+  .aviso-senamhi__corto { display: inline; }
+  .aviso-senamhi__cerrar { width: 44px; height: 44px; }
+  /* En el celular el aviso usa hasta 2 líneas en vez de cortarse en una */
+  .aviso-senamhi__texto { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+}
+
+/* ---------- Menú: insignia "Nuevo" ---------- */
+.menu__nuevo {
+  margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: var(--n0-suave); color: var(--n0); border: 1px solid color-mix(in srgb, var(--n0) 35%, transparent);
+}
+.menu--colapsado .menu__nuevo { display: none; }
+@media (max-width: 767px) { .menu.menu--colapsado .menu__nuevo { display: inline; } }
+
+/* ---------- Sección Confianza ---------- */
+.confianza { display: grid; gap: 16px; font-size: 14px; }
+.confianza__contexto { margin-top: -6px; font-size: 13px; font-weight: 600; color: var(--tenue); }
+.confianza__bloque { display: grid; gap: 8px; }
+.confianza .girando { display: inline-block; vertical-align: -3px; margin-right: 6px; }
+.veredicto-conf {
+  --sem: var(--greige); --sem-suave: var(--superficie-2); --sem-texto: var(--texto);
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px;
+  background: var(--sem-suave); border: 1px solid color-mix(in srgb, var(--sem) 40%, transparent);
+}
+.veredicto-conf--alta { --sem: var(--n0); --sem-suave: var(--n0-suave); --sem-texto: var(--n0-texto); }
+.veredicto-conf--media { --sem: var(--n1); --sem-suave: var(--n1-suave); --sem-texto: var(--n1-texto); }
+.veredicto-conf--baja { --sem: var(--n3); --sem-suave: var(--n3-suave); --sem-texto: var(--n3-texto); }
+.veredicto-conf__icono {
+  width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: var(--sem); color: var(--sem-texto); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sem) 22%, transparent);
+}
+.veredicto-conf__icono .icono { width: 26px; height: 26px; stroke-width: 3; }
+.veredicto-conf h3 { font-size: 21px; font-weight: 800; line-height: 1.15; }
+.veredicto-conf p { font-size: 13.5px; margin-top: 2px; }
+.veredicto-conf .veredicto-conf__revisar { font-weight: 700; }
+.tabla-conf { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tabla-conf th, .tabla-conf td { padding: 8px 4px; text-align: left; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+.tabla-conf thead th { font-size: 12px; font-weight: 600; color: var(--tenue); }
+.tabla-conf tbody th { font-weight: 600; white-space: normal; }
+.tabla-conf tbody th small { font-weight: 400; color: var(--tenue); }
+.tabla-conf .tabla-puntos__num { width: 20px; height: 20px; margin-right: 6px; font-size: 11px; }
+.tabla-conf__nuestra { font-weight: 800; }
+.tabla-conf td:last-child, .tabla-conf th:last-child { text-align: center; }
+.confianza__unidades { font-size: 12px; }
+.chip-conf {
+  --c: var(--greige); display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--c); color: #fff; font-size: 13px; font-weight: 800;
+}
+.chip-conf .icono { width: 14px; height: 14px; stroke-width: 3.2; }
+.chip-conf--alta { --c: var(--n0); }
+.chip-conf--media { --c: var(--n1); color: var(--n1-texto); }
+.chip-conf--baja { --c: var(--n3); }
+.grafico-conf { position: relative; height: 170px; }
+.leyenda-conf-graf { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--tenue); }
+.leyenda-conf-graf i { display: inline-block; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+.leyenda-conf-graf__linea { width: 18px; height: 3px; background: var(--terracota); }
+.leyenda-conf-graf__banda { width: 18px; height: 10px; background: rgba(217, 165, 20, .35); }
+.consejo-conf {
+  display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; font-size: 13.5px;
+  background: var(--n1-suave); border: 1px solid color-mix(in srgb, var(--n1) 45%, transparent);
+}
+.consejo-conf strong { display: flex; align-items: center; gap: 6px; }
+.consejo-conf ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 13px; }
+.consejo-conf p { font-weight: 600; }
+.consejo-conf .icono { width: 17px; height: 17px; color: var(--n2); }
+.confianza__pie { font-size: 12px; }
+
+/* Anillo de confianza alrededor de cada punto de la ruta (con borde claro para que se lea sobre el mapa) */
+.marcador .anillo-conf {
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  pointer-events: none; box-shadow: 0 0 0 2px rgba(253, 253, 244, .92), inset 0 0 0 2px rgba(253, 253, 244, .92);
+}
+.anillo-conf--alta { border: 4px solid var(--n0); }
+.anillo-conf--media { border: 4px dashed var(--n1); }
+.anillo-conf--baja { border: 6px double var(--n3); }
+.marcador__aviso { display: block; font-size: 11.5px; font-weight: 700; color: #8a6400; }
+.marcador__aviso--baja { color: var(--n3); }
+.marcador__aviso::before { content: "⚠ "; }
+
+/* Leyenda del mapa en Confianza: abajo a la izquierda, encima de la leyenda de la capa si está visible */
+.leyenda-confianza { --base: 18px; left: 16px; bottom: var(--base); width: 230px; padding: 10px 12px; display: grid; gap: 6px; font-size: 12.5px; }
+.leyenda-confianza--apilada { bottom: calc(var(--base) + 112px); }
+.leyenda-confianza ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.leyenda-confianza li { display: flex; align-items: center; gap: 8px; }
+.muestra-anillo { width: 16px; height: 16px; flex: none; border-radius: 50%; box-sizing: border-box; }
+.muestra-anillo--alta { border: 3px solid var(--n0); }
+.muestra-anillo--media { border: 3px dashed var(--n1); }
+.muestra-anillo--baja { border: 4px double var(--n3); }
+@media (max-width: 1023px) { .leyenda-confianza { --base: 128px; } }
+@media (max-width: 767px) { .leyenda-confianza { --base: 66px; left: 8px; width: 200px; padding: 8px 10px; } }
+
+/* Pantallas bajas (laptops de 768–860 px de alto): el menú se compacta para que Sati entre sin scroll */
+@media (min-width: 768px) and (max-height: 860px) {
+  .menu__item { height: 40px; }
+  .menu__capas { margin-top: 6px; padding-top: 10px; gap: 8px; }
+  .menu .capa { height: 34px; }
+  .mascota { padding-top: 4px; }
+  .sati { width: 120px; height: 96px; }
+  .sati__escena { top: -12px; width: 120px; height: 120px; }
 }

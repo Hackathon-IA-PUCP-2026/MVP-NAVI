@@ -1,4 +1,4 @@
-# Ventana Segura · Cordillera Blanca
+# NAVI · Cordillera Blanca
 
 **¿A qué hora salgo para MI ruta?** Un producto para guías de montaña y andinistas, construido sobre un modelo de IA que baja el pronóstico global (GFS, 27 km) a mapas de 3 km de temperatura, viento y humedad.
 
@@ -43,8 +43,8 @@ Solo necesitas **Python 3.10+**. **No hace falta Node**: la web ya viene compila
 **1. Bajar el código e instalar** (Windows, PowerShell):
 
 ```powershell
-git clone https://github.com/Hackathon-IA-PUCP-2026/MVP-Ventana-Segura-.git
-cd MVP-Ventana-Segura-
+git clone https://github.com/Hackathon-IA-PUCP-2026/MVP-NAVI.git
+cd MVP-NAVI
 py -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```

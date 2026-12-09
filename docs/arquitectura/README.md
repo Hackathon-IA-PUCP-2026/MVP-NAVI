@@ -1,4 +1,4 @@
-# Arquitectura de Ventana Segura (modelo C4)
+# Arquitectura de NAVI (modelo C4)
 
 El archivo [`workspace.dsl`](workspace.dsl) describe toda la arquitectura con el **modelo C4** escrito en **Structurizr DSL**. Es un solo archivo de texto: de él salen todos los diagramas, así que si cambia el sistema se actualiza ahí y los diagramas se regeneran solos.
 
@@ -28,7 +28,7 @@ C4 explica un sistema como un mapa con zoom: cada nivel acerca la cámara un pas
 
 | Vista | Nivel C4 | Pregunta que responde |
 |---|---|---|
-| **N1-Contexto** | 1. Contexto | ¿Quién usa Ventana Segura y con qué servicios externos habla? |
+| **N1-Contexto** | 1. Contexto | ¿Quién usa NAVI y con qué servicios externos habla? |
 | **N2-Contenedores** | 2. Contenedores | ¿Qué piezas se ejecutan o guardan datos, y cómo se comunican? |
 | **N3a-Componentes-API** | 3. Componentes | ¿Cómo está organizado el backend por dentro (`app/`)? |
 | **N3b-Componentes-Web** | 3. Componentes | ¿Cómo está organizada la web por dentro (`frontend/src/`)? |
@@ -40,7 +40,7 @@ El nivel 4 de C4 (código) no se dibuja: para eso está el propio código, y cad
 
 ## Resumen en una pantalla
 
-**Nivel 1 · Contexto.** El **andinista o guía** usa Ventana Segura. Para funcionar, el sistema descarga el pronóstico GFS de **Open-Meteo**, muestra el mapa de **OpenTopoMap** y comparte por **WhatsApp**. El **equipo** entrena el modelo con la data de **Kaggle** y sube ahí la submission.
+**Nivel 1 · Contexto.** El **andinista o guía** usa NAVI. Para funcionar, el sistema descarga el pronóstico GFS de **Open-Meteo**, muestra el mapa de **OpenTopoMap** y comparte por **WhatsApp**. El **equipo** entrena el modelo con la data de **Kaggle** y sube ahí la submission.
 
 **Nivel 2 · Contenedores.**
 

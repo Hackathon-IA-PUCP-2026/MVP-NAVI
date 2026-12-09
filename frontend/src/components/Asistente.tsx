@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { api, type MensajeChat, type RespuestaVentana } from '../api'
+import { api, type ComparacionChat, type MensajeChat, type RespuestaVentana } from '../api'
 import { IcoAsistente, IcoCerrar, IcoEnviar } from './Iconos'
 
 const SUGERENCIAS = ['¿Es seguro subir mañana?', '¿A qué hora hace menos viento?', '¿Habrá helada esta noche?']
@@ -9,8 +9,12 @@ const SUGERENCIAS = ['¿Es seguro subir mañana?', '¿A qué hora hace menos vie
  * Responde con Gemini usando el pronóstico que la persona está viendo (su ruta, si la calculó, y las zonas).
  * Queda montado al cerrarse, así la conversación no se pierde.
  */
-export function Asistente({ resultado, disponible, abierto, onAbrir, onCerrar }: {
+export function Asistente({ resultado, comparacion, borrador, disponible, abierto, onAbrir, onCerrar }: {
   resultado: RespuestaVentana | null
+  /** Tabla de la sección Confianza (nuestra IA vs ECMWF e ICON), si ya se calculó: va como contexto. */
+  comparacion: ComparacionChat | null
+  /** Pregunta que se deja escrita en la caja (p. ej. desde "Preguntarle a NAVI por qué"); cambia con cada id. */
+  borrador: { id: number; texto: string } | null
   disponible: boolean
   abierto: boolean
   onAbrir: () => void
@@ -22,6 +26,10 @@ export function Asistente({ resultado, disponible, abierto, onAbrir, onCerrar }:
   const [error, setError] = useState<string | null>(null)
   const refChat = useRef<HTMLDivElement>(null)
   const refTexto = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (borrador) setTexto(borrador.texto)
+  }, [borrador])
 
   useEffect(() => {
     const el = refChat.current
@@ -45,7 +53,7 @@ export function Asistente({ resultado, disponible, abierto, onAbrir, onCerrar }:
     setError(null)
     setPensando(true)
     try {
-      const { respuesta } = await api.asistente({ pregunta: q, historial, resultado: resultado ?? {} })
+      const { respuesta } = await api.asistente({ pregunta: q, historial, resultado: resultado ?? {}, comparacion })
       setMensajes(ms => [...ms, { rol: 'asistente', texto: respuesta }])
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo contactar al asistente.')

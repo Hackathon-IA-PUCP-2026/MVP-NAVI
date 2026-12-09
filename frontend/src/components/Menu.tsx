@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
-import mascota from '../assets/mascota.png'
 import { ESCALAS, type Capa } from '../mapa3km'
-import { IcoAlerta, IcoCerrar, IcoInfo, IcoMapa, IcoMenu, IcoReloj, IcoRuta } from './Iconos'
+import { Sati } from './Sati'
+import { IcoAlerta, IcoCerrar, IcoEscudo, IcoInfo, IcoMapa, IcoMenu, IcoReloj, IcoRuta } from './Iconos'
 
-export type Seccion = 'pronostico' | 'ruta' | 'horario' | 'alertas' | 'como'
+export type Seccion = 'pronostico' | 'ruta' | 'horario' | 'confianza' | 'alertas' | 'como'
 
 export const SECCIONES: { id: Seccion; texto: string; icono: ReactNode }[] = [
   { id: 'pronostico', texto: 'Pronóstico', icono: <IcoMapa /> },
   { id: 'ruta', texto: 'Mi ruta', icono: <IcoRuta /> },
   { id: 'horario', texto: 'Mejor horario', icono: <IcoReloj /> },
+  { id: 'confianza', texto: 'Confianza', icono: <IcoEscudo /> },
   { id: 'alertas', texto: 'Alertas', icono: <IcoAlerta /> },
   { id: 'como', texto: 'Cómo funciona', icono: <IcoInfo /> },
 ]
@@ -54,6 +55,7 @@ export function Menu(p: Props) {
               >
                 {s.icono}
                 <span className="menu__texto">{s.texto}</span>
+                {s.id === 'confianza' && <span className="menu__nuevo">Nuevo</span>}
                 {s.id === 'alertas' && p.alertas != null && p.alertas > 0 && (
                   <span className="menu__insignia" aria-label={`${p.alertas} alertas`}>{p.alertas}</span>
                 )}
@@ -66,11 +68,12 @@ export function Menu(p: Props) {
           <span className="menu__rotulo">Capa del mapa</span>
           <SelectorCapa capa={p.capa} onCapa={p.onCapa} />
         </div>
-        <button type="button" className="mascota" onClick={p.onMascota} title={p.colapsado ? '¿Dudas? Pregúntale al asistente' : undefined}
-                aria-label="¿Dudas? Abrir el asistente de montaña">
-          <span className="mascota__globo" aria-hidden="true">¿Dudas? ¡Pregúntame!</span>
-          <img className="mascota__img" src={mascota} alt="" width={224} height={143} />
-        </button>
+        <div className="mascota" title={p.colapsado ? 'Sati: ¿dudas? Tócalo para abrir el asistente' : undefined}>
+          <button type="button" className="mascota__globo" onClick={p.onMascota} aria-label="¿Dudas? Abrir el asistente de montaña">
+            ¿Dudas? ¡Pregúntame!
+          </button>
+          <Sati onTocar={p.onMascota} />
+        </div>
         <p className="menu__pie">Mapas a 3 km · próximas 48 h</p>
       </nav>
     </>

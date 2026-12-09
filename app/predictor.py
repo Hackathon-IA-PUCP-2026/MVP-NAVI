@@ -43,6 +43,13 @@ def _ventanas(X, times, k):
     return X[idx].astype(np.float32)
 
 
+def _tiene_pesos(ruta):
+    """Un .pt suelto, o una carpeta del pipeline que trae sus modelo_*.pt. En el repo solo están
+    config.json y artefactos.npz (los .pt pesan mucho): sin ellos la red se omite y no tumba la app."""
+    ruta = Path(ruta)
+    return ruta.is_file() or (ruta.is_dir() and any(ruta.glob("modelo_*.pt")))
+
+
 class _Miembro:
     """Una red de la mezcla: carpeta del pipeline de Kaggle o .pt de DownscaleNet."""
 
@@ -83,14 +90,16 @@ class Predictor:
             m = json.loads(manifiesto.read_text(encoding="utf-8"))
             for e in m["modelos"]:
                 ruta = MODELS / (e.get("carpeta") or e["archivo"])
-                if ruta.exists():
+                if _tiene_pesos(ruta):
                     entradas.append((ruta, float(e.get("peso", 1.0))))
+                elif ruta.exists():
+                    print(f"AVISO: {ruta} no tiene sus pesos modelo_*.pt (no van al repo); se omite")
                 else:
                     print(f"AVISO: {ruta} está en mezcla.json pero no en models/; se omite")
             self.nombre = m.get("descripcion", self.nombre)
             self.sesgo = {v: float(b) for v, b in m.get("sesgo", {}).items()}
         else:
-            carpetas = sorted(p.parent for p in MODELS.glob("*/config.json"))
+            carpetas = sorted(p.parent for p in MODELS.glob("*/config.json") if _tiene_pesos(p.parent))
             entradas = [(c, 1.0) for c in carpetas] or [(p, 1.0) for p in sorted(glob.glob(str(MODELS / "modelo_s*.pt")))]
 
         self.miembros = [_Miembro(r, w, static, device) for r, w in entradas]

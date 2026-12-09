@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, type AlertaZona, type Dominio, type PuntoRuta, type RespuestaMapa, type RespuestaVentana, type Salud } from './api'
 import { Alertas } from './components/Alertas'
 import { Asistente } from './components/Asistente'
+import { AvisoSenamhi } from './components/AvisoSenamhi'
+import { Confianza, LeyendaConfianza } from './components/Confianza'
 import { ComoFunciona } from './components/ComoFunciona'
 import { BarraHoras, Leyenda } from './components/ControlesMapa'
 import { Detalle } from './components/Detalle'
@@ -11,6 +13,7 @@ import { IcoAlerta, IcoFlecha, IcoReloj, IcoRuta } from './components/Iconos'
 import { MapaRuta, type Encuadre } from './components/MapaRuta'
 import { Menu, SECCIONES, SelectorCapa, type Seccion } from './components/Menu'
 import { ResultadoHorario } from './components/ResultadoHorario'
+import { paraChat, preguntaPorQue, useConfianza } from './confianza'
 import { celda, decodificar, etiquetaHora, imagenHora, valor, type Capa, type Mapa3km } from './mapa3km'
 import { NOMBRES_SUGERIDOS, dentroDelDominio, nivelNum, partirTexto, rutaEjemplo } from './util'
 
@@ -22,6 +25,7 @@ const TITULOS: Record<Seccion, string> = {
   pronostico: 'Pronóstico a 3 km',
   ruta: 'Mi ruta',
   horario: 'Mejor horario',
+  confianza: 'Confianza',
   alertas: 'Alertas · próximas 48 h',
   como: 'Cómo funciona',
 }
@@ -61,6 +65,7 @@ export default function App() {
   const [hoja, setHoja] = useState(false) // móvil: panel desplegado desde abajo
   const [detalle, setDetalle] = useState(false)
   const [chat, setChat] = useState(false)
+  const [borrador, setBorrador] = useState<{ id: number; texto: string } | null>(null)
 
   // Mapa de 3 km
   const [grilla, setGrilla] = useState<Mapa3km | null>(null)
@@ -97,9 +102,15 @@ export default function App() {
   const firma = JSON.stringify({ puntos, salidaEntre })
   const desactualizado = resultado != null && firma !== firmaCalculada
 
+  // Sección Confianza: otros modelos (ECMWF, ICON) a la hora de llegada. Se piden al abrirla.
+  const comp = useConfianza(resultado, seccion === 'confianza')
+  const comparacionChat = useMemo(() => (comp.confianza ? paraChat(comp.confianza) : null), [comp.confianza])
+  const confianzaPorPunto = seccion === 'confianza' && comp.confianza && !desactualizado
+    ? comp.confianza.filas.map(f => f.nivel) : null
+
   const nivelesPorPunto = useMemo(
-    () => (resultado?.mejor && !desactualizado ? resultado.mejor.puntos.map(p => p.nivel) : null),
-    [resultado, desactualizado],
+    () => (resultado?.mejor && !desactualizado && seccion !== 'confianza' ? resultado.mejor.puntos.map(p => p.nivel) : null),
+    [resultado, desactualizado, seccion],
   )
   const imagen = useMemo(() => (grilla && capa ? imagenHora(grilla, capa, hora) : null), [grilla, capa, hora])
   const alertas = infoMapa ? infoMapa.zonas.reduce((n, z) => n + z.alertas.length, 0) : null
@@ -250,6 +261,17 @@ export default function App() {
         )}
       </>
     ),
+    confianza: (
+      <Confianza
+        r={resultado} puntosMarcados={puntos.length} desactualizado={desactualizado}
+        estado={comp.estado} datos={comp.datos} confianza={comp.confianza}
+        onIrRuta={() => irA('ruta')} onIrHorario={() => irA('horario')} onReintentar={comp.reintentar}
+        onPreguntar={() => {
+          if (comp.confianza) setBorrador({ id: Date.now(), texto: preguntaPorQue(comp.confianza) })
+          abrirChat()
+        }}
+      />
+    ),
     alertas: <Alertas zonas={infoMapa?.zonas ?? null} estado={estadoMapa} onVer={verAlerta} />,
     como: <ComoFunciona salud={salud} mapa={infoMapa} />,
   }[seccion]
@@ -259,6 +281,7 @@ export default function App() {
   return (
     <div className="app">
       <Encabezado estado={estado} onMenu={() => setCajon(true)} />
+      <AvisoSenamhi />
       <div className="app__cuerpo">
         <Menu
           seccion={seccion} onSeccion={irA}
@@ -269,7 +292,7 @@ export default function App() {
         />
         <main className={`escenario seccion-${seccion} ${hoja ? 'escenario--hoja' : ''}`}>
           <MapaRuta
-            dominio={dominio} puntos={puntos} nivelesPorPunto={nivelesPorPunto} encuadre={encuadre}
+            dominio={dominio} puntos={puntos} nivelesPorPunto={nivelesPorPunto} confianzaPorPunto={confianzaPorPunto} encuadre={encuadre}
             imagen={imagen} modo={seccion === 'ruta' ? 'agregar' : 'consultar'}
             onAgregar={agregar} onMover={mover} onBorrar={borrar} onConsultar={consultar}
           />
@@ -290,8 +313,9 @@ export default function App() {
               <Leyenda capa={capa} />
             </>
           )}
+          {confianzaPorPunto && <LeyendaConfianza apilada={!!(grilla && infoMapa && capa)} />}
 
-          <Asistente resultado={resultado} disponible={!!salud?.asistente} abierto={chat} onAbrir={abrirChat} onCerrar={cerrarChat} />
+          <Asistente resultado={resultado} comparacion={comparacionChat} borrador={borrador} disponible={!!salud?.asistente} abierto={chat} onAbrir={abrirChat} onCerrar={cerrarChat} />
           {detalle && resultado && <Detalle r={resultado} onCerrar={cerrarDetalle} onPreguntar={abrirChat} />}
         </main>
       </div>

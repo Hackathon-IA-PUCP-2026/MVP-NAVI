@@ -1,5 +1,5 @@
 """
-Ventana Segura · Cordillera Blanca
+NAVI · Cordillera Blanca
 ==================================
 Producto para guías de montaña y andinistas.
 
@@ -173,7 +173,7 @@ def _fh(d): return f"{DIAS[d.weekday()]} {d.strftime('%d/%m %H:00')}"
 
 
 def informe(ruta, resultados):
-    L = [f"VENTANA SEGURA · {ruta['nombre']}", "Horas en hora de Lima. Pronóstico a 3 km con IA sobre GFS. Orientativo.", ""]
+    L = [f"NAVI · {ruta['nombre']}", "Horas en hora de Lima. Pronóstico a 3 km con IA sobre GFS. Orientativo.", ""]
     if not resultados:
         return "\n".join(L + ["No hay horas de salida evaluables con el pronóstico disponible."])
     mejor = resultados[0]
@@ -224,7 +224,7 @@ def grafico(ruta, puntos, times, lima, resultados, ruta_png):
         s = resultados[0]["idx"]; fin = min(s + max(int(round(p["eta_h"])) for p in puntos), n - 1)
         for a in ax:
             a.axvspan(s, fin, color="green", alpha=.15)
-    fig.suptitle(f"Ventana Segura · {ruta['nombre']} (franja verde = mejor salida)")
+    fig.suptitle(f"NAVI · {ruta['nombre']} (franja verde = mejor salida)")
     fig.savefig(ruta_png, dpi=130); plt.close(fig)
 
 
@@ -250,7 +250,7 @@ def ruta_demo(static):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Ventana Segura: la mejor hora de salida para tu ruta de montaña")
+    ap = argparse.ArgumentParser(description="NAVI: la mejor hora de salida para tu ruta de montaña")
     ap.add_argument("--ruta", help="JSON con la ruta (ver app/rutas/plantilla.json)")
     ap.add_argument("--demo", action="store_true", help="usa una ruta de ejemplo generada del relieve")
     ap.add_argument("--static", default=str(RAIZ / "data" / "static.npz"))
@@ -278,9 +278,9 @@ def main():
     resultados, lima = evaluar(ruta, puntos, times, tuple(a.salida_entre))
     texto = informe(ruta, resultados)
     os.makedirs(a.salida, exist_ok=True)
-    png = os.path.join(a.salida, "ventana_segura.png")
+    png = os.path.join(a.salida, "navi.png")
     grafico(ruta, puntos, times, lima, resultados, png)
-    with open(os.path.join(a.salida, "ventana_segura.txt"), "w", encoding="utf-8") as f:
+    with open(os.path.join(a.salida, "navi.txt"), "w", encoding="utf-8") as f:
         f.write(texto)
     print(texto); print("\nGráfico:", png)
 

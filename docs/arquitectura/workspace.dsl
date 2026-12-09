@@ -1,12 +1,12 @@
 // ============================================================================
-// Ventana Segura · Modelo C4 (Structurizr DSL)
+// NAVI · Modelo C4 (Structurizr DSL)
 // Hackathon IA PUCP 2026 · Equipo Novatech
 //
 // Cómo verlo: ver docs/arquitectura/README.md
 // Niveles: 1 Contexto · 2 Contenedores · 3 Componentes · Flujo dinámico · Despliegue
 // ============================================================================
 
-workspace "Ventana Segura" "Modelo C4 del producto: la mejor hora de salida para una ruta de montaña en la Cordillera Blanca, con pronóstico a 3 km hecho con IA." {
+workspace "NAVI" "Modelo C4 del producto: la mejor hora de salida para una ruta de montaña en la Cordillera Blanca, con pronóstico a 3 km hecho con IA." {
 
     model {
 
@@ -27,7 +27,7 @@ workspace "Ventana Segura" "Modelo C4 del producto: la mejor hora de salida para
         // ------------------------------------------------------------------
         // Nuestro sistema
         // ------------------------------------------------------------------
-        ventanaSegura = softwareSystem "Ventana Segura" "Baja el pronóstico GFS de 27 km a 3 km con IA, lo evalúa en cada punto de la ruta a la hora en que llegarás y recomienda la mejor hora de salida." {
+        navi = softwareSystem "NAVI" "Baja el pronóstico GFS de 27 km a 3 km con IA, lo evalúa en cada punto de la ruta a la hora en que llegarás y recomienda la mejor hora de salida." {
 
             web = container "Web" "Single Page App: marcar la ruta en el mapa, ajustar tiempos y ver la recomendación, gráficos y matriz de riesgo. El código está en frontend/ y npm run build lo compila en app/web/, que sirve la API: el usuario no necesita Node." "React 19 + Vite + TypeScript" "Navegador" {
                 appTsx = component "App" "Guarda el estado de la ruta, del horario y del resultado. Detecta si la ruta cambió después de calcular." "React · App.tsx"
@@ -63,13 +63,13 @@ workspace "Ventana Segura" "Modelo C4 del producto: la mejor hora de salida para
         // ------------------------------------------------------------------
         // Relaciones · Nivel 1 (se definen primero para que los niveles de abajo no dupliquen flechas)
         // ------------------------------------------------------------------
-        andinista -> ventanaSegura "Marca su ruta y consulta la mejor hora de salida"
-        equipo -> ventanaSegura "Entrena el modelo, prueba rutas y mantiene el producto"
+        andinista -> navi "Marca su ruta y consulta la mejor hora de salida"
+        equipo -> navi "Entrena el modelo, prueba rutas y mantiene el producto"
         equipo -> kaggle "Sube la submission y compara en el leaderboard"
-        ventanaSegura -> openMeteo "Descarga el pronóstico GFS" "HTTPS / JSON"
-        ventanaSegura -> openTopoMap "Carga el mapa base" "HTTPS"
-        ventanaSegura -> whatsapp "Comparte el resumen de la ruta" "Enlace wa.me"
-        ventanaSegura -> kaggle "Usa la data oficial y envía la submission"
+        navi -> openMeteo "Descarga el pronóstico GFS" "HTTPS / JSON"
+        navi -> openTopoMap "Carga el mapa base" "HTTPS"
+        navi -> whatsapp "Comparte el resumen de la ruta" "Enlace wa.me"
+        navi -> kaggle "Usa la data oficial y envía la submission"
 
         // ------------------------------------------------------------------
         // Relaciones · Nivel 2 (contenedores)
@@ -163,12 +163,12 @@ workspace "Ventana Segura" "Modelo C4 del producto: la mejor hora de salida para
 
     views {
 
-        systemContext ventanaSegura "N1-Contexto" "Nivel 1 · Contexto: quién usa Ventana Segura y con qué sistemas externos habla." {
+        systemContext navi "N1-Contexto" "Nivel 1 · Contexto: quién usa NAVI y con qué sistemas externos habla." {
             include *
             autoLayout lr
         }
 
-        container ventanaSegura "N2-Contenedores" "Nivel 2 · Contenedores: las piezas que se ejecutan o guardan datos." {
+        container navi "N2-Contenedores" "Nivel 2 · Contenedores: las piezas que se ejecutan o guardan datos." {
             include *
             autoLayout lr
         }
@@ -194,12 +194,12 @@ workspace "Ventana Segura" "Modelo C4 del producto: la mejor hora de salida para
             autoLayout lr
         }
 
-        deployment ventanaSegura "Local" "Despliegue-Local" "Cómo corre en una computadora: todo en un solo comando, en el puerto 8000." {
+        deployment navi "Local" "Despliegue-Local" "Cómo corre en una computadora: todo en un solo comando, en el puerto 8000." {
             include *
             autoLayout lr
         }
 
-        deployment ventanaSegura "Entrenamiento" "Despliegue-Entrenamiento" "Dónde se entrena el modelo y se generan los pesos." {
+        deployment navi "Entrenamiento" "Despliegue-Entrenamiento" "Dónde se entrena el modelo y se generan los pesos." {
             include *
             autoLayout lr
         }
