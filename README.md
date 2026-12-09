@@ -26,7 +26,7 @@ En la Cordillera Blanca puede haber hasta 20 °C de diferencia, a la misma hora,
 
 Le das los puntos de tu ruta (inicio, campamento, collado, cumbre) y cuánto tardas en llegar a cada uno. El producto:
 
-1. Descarga el pronóstico GFS actual (Open-Meteo) y lo pasa por **nuestro modelo de downscaling** (U-Net, el mismo de la submission de Kaggle) para obtener mapas de 3 km.
+1. Descarga el pronóstico GFS actual (Open-Meteo) y lo pasa por **nuestro modelo de downscaling** (una mezcla de redes neuronales entrenadas para la competencia de Kaggle, con el mismo código de la submission) para obtener mapas de 3 km.
 2. Toma el valor del modelo **en cada punto de tu ruta**, lo corrige por la altura real del punto y calcula temperatura, **sensación térmica** (con viento) y humedad.
 3. Prueba **todas las horas de salida** posibles y mide el riesgo (frío, viento, nubosidad) en cada punto **a la hora en que llegarías a él**.
 4. Te recomienda la mejor ventana de salida, te dice cuáles evitar y **dónde el GFS común se queda corto** (diferencia de temperatura frente al pronóstico de 27 km).
@@ -132,7 +132,7 @@ docs/GUIA_EJECUCION.md guía paso a paso para ejecutar el producto y problemas f
 docs/                  ejemplos de petición y respuesta de la API
 docs/arquitectura/     modelo C4 de la arquitectura (Structurizr DSL) y cómo verlo
 train/submission_notebook.ipynb   entrenamiento + submission
-models/                pesos del modelo final (o link a ellos) y mezcla.json
+models/                pesos del modelo (m0 … m13, en el repo) y mezcla.json
 train/verificar_producto.py       comprueba que el producto usa el mismo modelo que la submission
 Dockerfile             despliegue en un servidor con Docker (ver docs/DESPLIEGUE.md)
 app/preparar_despliegue.py        al arrancar en el servidor, arma data/static.npz y baja los pesos
