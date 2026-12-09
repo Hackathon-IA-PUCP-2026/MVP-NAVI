@@ -15,7 +15,9 @@ Qué modelo usa, en este orden:
    config.json + artefactos.npz (normalización, climatología, lags) + modelo_*.pt.
    También acepta {"archivo": "x.pt"} con un state_dict de app/modelo.py (DownscaleNet).
    "sesgo" (opcional) se suma a la mezcla por variable, igual que en la submission.
-2. Carpetas models/*/config.json sin mezcla.json: promedio simple.
+2. Carpetas models/*/config.json con sus pesos, promedio simple: si no hay mezcla.json, o si
+   ninguna red de mezcla.json tiene sus modelo_*.pt (hoy: las 14 redes de S06, models/m0 … m13).
+   En cuanto lleguen los pesos de la mezcla, esa vuelve a tener prioridad sola.
 3. models/modelo_s*.pt: ensamble de DownscaleNet con promedio simple.
 4. Si no hay pesos, un MODELO DE RELLENO (interpolación + corrección por altura) para poder desarrollar
    el front y el back sin esperar al modelo. pred.tipo == "relleno" lo indica. NO se entrega así.
@@ -81,7 +83,7 @@ class Predictor:
         self.static = static
         self.device = device
         self.sesgo = {}                         # corrección final por variable, p. ej. {"T": -0.1}
-        self.nombre = "U-Net Novatech"
+        self.nombre = "Mezcla Novatech"
         entradas = []                           # (ruta, peso)
         manifiesto = MODELS / "mezcla.json"
         if pesos is not None:
@@ -93,13 +95,17 @@ class Predictor:
                 if _tiene_pesos(ruta):
                     entradas.append((ruta, float(e.get("peso", 1.0))))
                 elif ruta.exists():
-                    print(f"AVISO: {ruta} no tiene sus pesos modelo_*.pt (no van al repo); se omite")
+                    print(f"AVISO: {ruta} no tiene sus pesos modelo_*.pt; se omite")
                 else:
                     print(f"AVISO: {ruta} está en mezcla.json pero no en models/; se omite")
-            self.nombre = m.get("descripcion", self.nombre)
-            self.sesgo = {v: float(b) for v, b in m.get("sesgo", {}).items()}
-        else:
-            carpetas = sorted(p.parent for p in MODELS.glob("*/config.json") if _tiene_pesos(p.parent))
+            if entradas:
+                self.nombre = m.get("descripcion", self.nombre)
+                self.sesgo = {v: float(b) for v, b in m.get("sesgo", {}).items()}
+            else:
+                print("AVISO: ninguna red de mezcla.json tiene sus pesos; se usan las carpetas de models/ que sí los tienen")
+        if pesos is None and not entradas:
+            carpetas = sorted((p.parent for p in MODELS.glob("*/config.json") if _tiene_pesos(p.parent)),
+                              key=lambda c: (len(c.name), c.name))           # m0, m1, …, m10 en orden
             entradas = [(c, 1.0) for c in carpetas] or [(p, 1.0) for p in sorted(glob.glob(str(MODELS / "modelo_s*.pt")))]
 
         self.miembros = [_Miembro(r, w, static, device) for r, w in entradas]

@@ -1,0 +1,19 @@
+{
+ "n_models": 1,
+ "version": "2.4",
+ "arch": "starter",
+ "target": "BLEND",
+ "lags": [
+  2,
+  1,
+  0
+ ],
+ "width": 96,
+ "epochs": 26,
+ "bs": 64,
+ "lr": 0.0028231933214662914,
+ "wd": 4.335281794951564e-05,
+ "ema": 0.0,
+ "metric_loss": true,
+ "recency_tau": 40.19864856654904
+}

@@ -37,7 +37,7 @@ export function ComoFunciona({ salud, mapa }: { salud: Salud | null; mapa: Omit<
 
       <h3 className="panel__subtitulo">Datos técnicos</h3>
       <dl className="ficha">
-        <div><dt>Modelo</dt><dd>{relleno ? 'Modelo de relleno (solo desarrollo, no es el modelo final)' : 'Downscaling con IA (U-Net) de 27 km a 3 km'}</dd></div>
+        <div><dt>Modelo</dt><dd>{relleno ? 'Modelo de relleno (solo desarrollo, no es el modelo final)' : 'Downscaling con IA (mezcla de redes neuronales) de 27 km a 3 km'}</dd></div>
         <div><dt>Pronóstico base</dt><dd>{demo ? 'GFS de demostración (julio 2024), no es el de hoy' : 'GFS en vivo (NOAA, vía Open-Meteo); la app lo vuelve a descargar cada hora'}</dd></div>
         {mapa && <div><dt>Detalle</dt><dd>{mapa.modelo_descripcion}</dd></div>}
         <div><dt>Asistente</dt><dd>{salud?.asistente ? 'Activo (Gemini de Google)' : 'No configurado en este servidor'}</dd></div>

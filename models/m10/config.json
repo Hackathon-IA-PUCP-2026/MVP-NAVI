@@ -1,0 +1,19 @@
+{
+ "n_models": 1,
+ "version": "2.4",
+ "arch": "starter",
+ "target": "RESID",
+ "lags": [
+  2,
+  1,
+  0
+ ],
+ "width": 64,
+ "epochs": 30,
+ "bs": 32,
+ "lr": 0.002911,
+ "wd": 0.007341,
+ "ema": 0.0,
+ "metric_loss": true,
+ "recency_tau": 48.4
+}

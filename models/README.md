@@ -1,11 +1,12 @@
 # models/
 
-Aquí van los **pesos de tu modelo final**: los mismos que generaron tu submission de Kaggle y que carga tu producto.
+Aquí están los **pesos del modelo que carga el producto**.
 
-- Guarda solo los pesos, sin el estado del optimizador. Por ejemplo, en PyTorch: `torch.save(model.state_dict(), "models/modelo.pt")`.
-- Si aun así pasan de **100 MB** (el límite de GitHub), súbelos a Google Drive o Hugging Face, con acceso para cualquiera con el link, y pon el link en el README principal y aquí.
+**Lo que usa hoy la app: las 14 redes de S06 (`m0` … `m13`), con sus pesos en el repo.** Ninguno pasa de 100 MB (el más grande pesa 35 MB; unos 82 MB en total), así que van en GitHub y quien clone el repo tiene el modelo real sin bajar nada más. Son CNN, U-Net, redes dilatadas y regresiones ridge del mismo `pipeline.py` de los notebooks de Kaggle, con 2 h de historia del GFS, y se promedian con el mismo peso.
 
-**Link a los pesos: [https://huggingface.co/USUARIO/navi-pesos]**. Están en un repo de modelos de Hugging Face, porque el Space no acepta archivos de más de 10 MB ni GitHub los de más de 100 MB. Por eso `models/*.pt` está en el `.gitignore`. Para bajarlos aquí: `hf download USUARIO/navi-pesos --local-dir models`. Ver [docs/DESPLIEGUE.md](../docs/DESPLIEGUE.md).
+`models/**/*.pt` sigue en el `.gitignore` para no subir pesos por accidente: los de `m0` … `m13` se agregaron a propósito con `git add -f models/m*/modelo_0.pt`.
+
+**La mezcla de `sub_big42` (`mezcla.json`)** tiene prioridad en cuanto sus carpetas traigan sus `modelo_*.pt`. Hoy solo tienen `config.json` y `artefactos.npz`, así que la app la salta con un aviso y usa S06.
 
 ## Cómo los carga el producto (`app/predictor.py`)
 
@@ -17,7 +18,7 @@ models/
 ├── unet128_h12_s42/
 │   ├── config.json      arquitectura, ancho, lags del GFS
 │   ├── artefactos.npz   normalización, climatología por hora (va en el repo)
-│   └── modelo_0.pt      pesos (Hugging Face, no van en GitHub)
+│   └── modelo_0.pt      pesos (los de m0 … m13 están en GitHub)
 ├── unet384_h6_s42/
 └── ...
 ```
@@ -35,12 +36,12 @@ models/
    }
    ```
 
-2. Sin `mezcla.json`: todas las carpetas `models/*/config.json` con promedio simple.
+2. Sin `mezcla.json`, o si ninguna red de `mezcla.json` tiene sus pesos: todas las carpetas `models/*/config.json` que sí los tienen, con promedio simple (hoy, S06).
 3. Si no hay pesos: el modelo de relleno, que **no se entrega**.
 
 La historia del GFS que usa cada red (hasta 12 h) se lee de su `config.json`, y la app pide a Open-Meteo esas horas pasadas. `"sesgo"` es una corrección que se suma al final por variable, igual que en la submission.
 
-**Versión reducida.** La submission final (`sub_big42`) mezcla 39 redes y CSV de etapas previas. La app usa solo las redes principales de esa mezcla (ver `REPORTE_PRODUCTO.md`), así que su predicción del test se parece mucho a la submission, pero no es idéntica.
+**Versión reducida.** La submission final (`sub_big42`) mezcla 39 redes y CSV de etapas previas. Cuando estén sus pesos, la app usará solo las redes principales de esa mezcla (ver `REPORTE_PRODUCTO.md`), así que su predicción del test se parece mucho a la submission, pero no es idéntica.
 
 Para comprobar que la app usa el modelo real:
 

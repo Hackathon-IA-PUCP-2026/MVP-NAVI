@@ -1,0 +1,18 @@
+{
+ "n_models": 1,
+ "version": "2.4",
+ "arch": "unet",
+ "target": "RESID",
+ "lags": [
+  2,
+  1,
+  0
+ ],
+ "width": 24,
+ "epochs": 12,
+ "bs": 16,
+ "lr": 0.001,
+ "wd": 0.01,
+ "ema": 0.0,
+ "metric_loss": false
+}
