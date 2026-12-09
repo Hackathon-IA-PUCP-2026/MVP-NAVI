@@ -5,7 +5,7 @@ Aquí van los **pesos de tu modelo final**: los mismos que generaron tu submissi
 - Guarda solo los pesos, sin el estado del optimizador. Por ejemplo, en PyTorch: `torch.save(model.state_dict(), "models/modelo.pt")`.
 - Si aun así pasan de **100 MB** (el límite de GitHub), súbelos a Google Drive o Hugging Face, con acceso para cualquiera con el link, y pon el link en el README principal y aquí.
 
-**Link a los pesos: [https://huggingface.co/USUARIO/ventana-segura-pesos]**. Están en un repo de modelos de Hugging Face, porque el Space no acepta archivos de más de 10 MB ni GitHub los de más de 100 MB. Por eso `models/*.pt` está en el `.gitignore`. Para bajarlos aquí: `hf download USUARIO/ventana-segura-pesos --local-dir models`. Ver [docs/DESPLIEGUE.md](../docs/DESPLIEGUE.md).
+**Link a los pesos: [https://huggingface.co/USUARIO/navi-pesos]**. Están en un repo de modelos de Hugging Face, porque el Space no acepta archivos de más de 10 MB ni GitHub los de más de 100 MB. Por eso `models/*.pt` está en el `.gitignore`. Para bajarlos aquí: `hf download USUARIO/navi-pesos --local-dir models`. Ver [docs/DESPLIEGUE.md](../docs/DESPLIEGUE.md).
 
 ## Cómo los carga el producto (`app/predictor.py`)
 

@@ -1,5 +1,5 @@
 """
-Ventana Segura · API (backend)
+NAVI · API (backend)
 
     uvicorn api:app --app-dir app --reload          # desde la raíz del repo
     -> http://localhost:8000          (web: build de React ya compilado en app/web/)
@@ -64,7 +64,7 @@ DEMO = os.environ.get("VS_DEMO_GFS") == "1"
 _CACHE = {}                                               # pronóstico 3 km ya calculado, por clave
 CACHE_S = 3600
 
-app = FastAPI(title="Ventana Segura API", version="0.1")
+app = FastAPI(title="NAVI API", version="0.1")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
@@ -191,7 +191,7 @@ def ventana(ruta: Ruta):
     mejor = resultados[0] if resultados else None
     whatsapp = None
     if mejor:
-        whatsapp = (f"Ventana Segura · {ruta.nombre}\nMejor salida: {rs._fh(mejor['salida'])} "
+        whatsapp = (f"NAVI · {ruta.nombre}\nMejor salida: {rs._fh(mejor['salida'])} "
                     f"(riesgo {rs.NIVELES[mejor['nivel']]})\n" +
                     "\n".join(f"- {f['punto']} {f['hora'].strftime('%H:00')}: {f['T']:.0f}°C, "
                               f"sensación {f['st']:.0f}°C, viento {f['viento'] * 3.6:.0f} km/h"
@@ -343,5 +343,5 @@ if (WEB / "index.html").exists():
 else:
     @app.get("/", include_in_schema=False)
     def inicio():
-        return {"mensaje": "API de Ventana Segura. Falta el build del front: cd frontend && npm install && "
+        return {"mensaje": "API de NAVI. Falta el build del front: cd frontend && npm install && "
                            "npm run build. Documentación de la API en /docs"}

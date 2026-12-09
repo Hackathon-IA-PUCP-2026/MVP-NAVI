@@ -6,7 +6,7 @@ Arranque en un servidor (Hugging Face Spaces u otro): prepara lo que NO está en
    guardado como *secret* del Space. Plan B, si el secret es muy largo para Hugging Face:
    VS_STATIC_HF = repo de datos PRIVADO con static.npz, más el secret HF_TOKEN (token de lectura).
 2. Pesos del modelo. Si VS_PESOS_HF tiene un repo de modelos de Hugging Face
-   (p. ej. "usuario/ventana-segura-pesos") y models/ no tiene .pt, descarga de ahí mezcla.json y las
+   (p. ej. "usuario/navi-pesos") y models/ no tiene .pt, descarga de ahí mezcla.json y las
    carpetas de cada red (config.json, artefactos.npz, modelo_*.pt).
 
 En local no hace falta: el README explica cómo poner data/ y models/ a mano.

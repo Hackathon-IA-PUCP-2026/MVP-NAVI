@@ -1,4 +1,4 @@
-# Guía para ejecutar Ventana Segura
+# Guía para ejecutar NAVI
 
 Paso a paso para correr el producto en tu computadora. Los comandos son para **Windows (PowerShell)**; al final de cada paso están los de macOS y Linux.
 
@@ -17,8 +17,8 @@ Todo se corre **desde la carpeta del repositorio**, salvo el paso 1.
 ## 1. Bajar el código
 
 ```powershell
-git clone https://github.com/Hackathon-IA-PUCP-2026/MVP-Ventana-Segura-.git
-cd MVP-Ventana-Segura-
+git clone https://github.com/Hackathon-IA-PUCP-2026/MVP-NAVI.git
+cd MVP-NAVI
 ```
 
 ## 2. Instalar las dependencias

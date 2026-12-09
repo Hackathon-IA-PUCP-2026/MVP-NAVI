@@ -29,7 +29,7 @@ export function Encabezado({ estado, onMenu }: { estado: EstadoPronostico; onMen
       </button>
       <div className="barra__marca">
         <span className="barra__logo"><Logo /></span>
-        <h1>Ventana Segura</h1>
+        <h1>NAVI</h1>
         <p className="barra__lema">¿A qué hora salgo para mi ruta?</p>
       </div>
       <p className={`estado estado--${clase}`} role="status">

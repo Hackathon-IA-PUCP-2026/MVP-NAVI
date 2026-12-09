@@ -22,7 +22,7 @@ Lo que **no** está en el repositorio lo arma `app/preparar_despliegue.py` al ar
 ### 1. Crear el Space (una sola vez)
 
 1. Entra a https://huggingface.co/new-space y elige:
-   - nombre `ventana-segura`;
+   - nombre `navi`;
    - SDK **Docker**, plantilla *Blank*;
    - hardware **CPU basic · free**;
    - visibilidad **Public**.
@@ -47,7 +47,7 @@ Si Hugging Face lo rechaza por largo, usa esta alternativa:
 ### 3. Subir el código
 
 ```powershell
-git remote add hf https://huggingface.co/spaces/USUARIO/ventana-segura
+git remote add hf https://huggingface.co/spaces/USUARIO/navi
 ```
 
 ```powershell
@@ -58,22 +58,22 @@ git push --force hf main
 - Al hacer push te pide usuario y contraseña: usa tu usuario de Hugging Face y, como contraseña, el token de escritura.
 - La construcción tarda unos 5 minutos y se sigue en la pestaña **Logs**.
 
-La app queda en `https://USUARIO-ventana-segura.hf.space`.
+La app queda en `https://USUARIO-navi.hf.space`.
 
 ### 4. Pesos del modelo final
 
 Hugging Face no acepta archivos de más de 10 MB dentro del Space y GitHub no acepta más de 100 MB, así que los pesos van en un repo de modelos aparte. Debe ser público, para que el jurado los pueda bajar.
 
-1. Créalo en https://huggingface.co/new con el nombre `ventana-segura-pesos`. Luego, en **Files → Add file → Upload files**, sube los `.pt` y `mezcla.json`.
-2. En el Space crea la **variable** (no secret) `VS_PESOS_HF` con el valor `USUARIO/ventana-segura-pesos` y reinicia el Space desde **Settings → Restart**.
+1. Créalo en https://huggingface.co/new con el nombre `navi-pesos`. Luego, en **Files → Add file → Upload files**, sube los `.pt` y `mezcla.json`.
+2. En el Space crea la **variable** (no secret) `VS_PESOS_HF` con el valor `USUARIO/navi-pesos` y reinicia el Space desde **Settings → Restart**.
 3. Pon el link de ese repo en `models/README.md` y en el README principal.
-4. Abre `https://USUARIO-ventana-segura.hf.space/api/salud`. Tiene que decir `"modelo": "modelo"`.
+4. Abre `https://USUARIO-navi.hf.space/api/salud`. Tiene que decir `"modelo": "modelo"`.
 
 Para correr el producto en local con esos pesos:
 
 ```bash
 pip install huggingface_hub
-hf download USUARIO/ventana-segura-pesos --local-dir models
+hf download USUARIO/navi-pesos --local-dir models
 ```
 
 ### Actualizar

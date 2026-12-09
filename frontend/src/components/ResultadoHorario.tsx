@@ -68,7 +68,7 @@ export function ResultadoHorario({ r, desactualizado, onRecalcular, cargando, on
   const compartir = async () => {
     const texto = r.texto_whatsapp ?? r.texto
     if (navigator.share) {
-      try { await navigator.share({ title: `Ventana Segura · ${r.ruta}`, text: texto }); return } catch { /* cancelado */ }
+      try { await navigator.share({ title: `NAVI · ${r.ruta}`, text: texto }); return } catch { /* cancelado */ }
     }
     if (r.texto_whatsapp) {
       window.open(`https://wa.me/?text=${encodeURIComponent(r.texto_whatsapp)}`, '_blank', 'noopener,noreferrer')

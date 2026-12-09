@@ -1,4 +1,4 @@
-# Ventana Segura en Hugging Face Spaces (SDK Docker, hardware "CPU basic" gratis).
+# NAVI en Hugging Face Spaces (SDK Docker, hardware "CPU basic" gratis).
 # Pasos en docs/DESPLIEGUE.md. Lo que no está en el repo (data/static.npz y los pesos) lo arma
 # app/preparar_despliegue.py al arrancar, desde los secrets/variables del Space.
 FROM python:3.12-slim
