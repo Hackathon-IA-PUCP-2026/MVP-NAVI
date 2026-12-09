@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import mascota from '../assets/mascota.png'
 import { ESCALAS, type Capa } from '../mapa3km'
+import { Sati } from './Sati'
 import { IcoAlerta, IcoCerrar, IcoInfo, IcoMapa, IcoMenu, IcoReloj, IcoRuta } from './Iconos'
 
 export type Seccion = 'pronostico' | 'ruta' | 'horario' | 'alertas' | 'como'
@@ -66,11 +66,12 @@ export function Menu(p: Props) {
           <span className="menu__rotulo">Capa del mapa</span>
           <SelectorCapa capa={p.capa} onCapa={p.onCapa} />
         </div>
-        <button type="button" className="mascota" onClick={p.onMascota} title={p.colapsado ? '¿Dudas? Pregúntale al asistente' : undefined}
-                aria-label="¿Dudas? Abrir el asistente de montaña">
-          <span className="mascota__globo" aria-hidden="true">¿Dudas? ¡Pregúntame!</span>
-          <img className="mascota__img" src={mascota} alt="" width={224} height={143} />
-        </button>
+        <div className="mascota" title={p.colapsado ? 'Sati: ¿dudas? Tócalo para abrir el asistente' : undefined}>
+          <button type="button" className="mascota__globo" onClick={p.onMascota} aria-label="¿Dudas? Abrir el asistente de montaña">
+            ¿Dudas? ¡Pregúntame!
+          </button>
+          <Sati onTocar={p.onMascota} />
+        </div>
         <p className="menu__pie">Mapas a 3 km · próximas 48 h</p>
       </nav>
     </>

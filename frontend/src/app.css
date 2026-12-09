@@ -445,34 +445,37 @@ body { overflow: hidden; }
   .barra .estado { margin-left: auto; }
 }
 
-/* ---------- Mascota (el satélite) en el costado del menú: abre el asistente ---------- */
-.mascota {
-  margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 4px;
-  width: 100%; padding: 10px 4px 4px; border: 0; border-radius: 14px; background: transparent; cursor: pointer;
-  font: inherit; color: var(--texto);
-}
-.mascota:hover { background: var(--superficie-2); }
-.mascota:focus-visible { outline: 3px solid color-mix(in srgb, var(--terracota) 55%, transparent); outline-offset: 2px; }
-.menu__pie { margin-top: 4px; }
-.mascota__img {
-  display: block; width: 150px; height: auto;
-  filter: drop-shadow(0 6px 6px rgba(36, 30, 25, .2)); animation: flotar 4s ease-in-out infinite;
-}
+/* ---------- Sati, la mascota 3D, en el costado del menú: tocarla abre el asistente ---------- */
+.mascota { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px 0; }
+.menu__pie { margin-top: 2px; }
 .mascota__globo {
-  position: relative; padding: 6px 12px; border-radius: 12px; font-size: 13px; font-weight: 700; white-space: nowrap;
+  position: relative; z-index: 1; min-height: 34px; padding: 6px 12px; border: 0; border-radius: 12px; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap;
   background: var(--terracota-suave); color: var(--terracota-fuerte);
 }
+.mascota__globo:hover { background: color-mix(in srgb, var(--terracota) 18%, var(--terracota-suave)); }
+.mascota__globo:focus-visible { outline: 3px solid color-mix(in srgb, var(--terracota) 55%, transparent); outline-offset: 2px; }
 .mascota__globo::after {
   content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; border-radius: 2px;
   background: inherit; transform: translateX(-50%) rotate(45deg);
 }
+/* La escena es cuadrada (antena arriba, sombra abajo); se recorta un poco de aire arriba y abajo */
+.sati { position: relative; width: 140px; height: 120px; overflow: hidden; }
+.sati__escena { position: absolute; left: 0; top: -10px; width: 140px; height: 140px; }
+.sati__escena canvas { cursor: grab; }
+.sati__plana {
+  position: absolute; left: 0; top: 50%; width: 100%; height: auto; cursor: pointer;
+  translate: 0 -50%; filter: drop-shadow(0 6px 6px rgba(36, 30, 25, .2)); animation: flotar 4s ease-in-out infinite;
+}
 @keyframes flotar { 50% { transform: translateY(-5px); } }
-@media (prefers-reduced-motion: reduce) { .mascota__img { animation: none; } }
-.menu--colapsado .mascota { padding: 6px 0; }
+@media (prefers-reduced-motion: reduce) { .sati__plana { animation: none; } }
+.menu--colapsado .mascota { padding: 6px 0 0; }
 .menu--colapsado .mascota__globo { display: none; }
-.menu--colapsado .mascota__img { width: 44px; }
+.menu--colapsado .sati { width: 44px; height: 44px; }
+.menu--colapsado .sati__escena { top: 0; width: 44px; height: 44px; }
 @media (max-width: 767px) {
-  .menu.menu--colapsado .mascota { padding: 10px 4px 4px; }
+  .menu.menu--colapsado .mascota { padding: 10px 4px 0; }
   .menu.menu--colapsado .mascota__globo { display: block; }
-  .menu.menu--colapsado .mascota__img { width: 150px; }
+  .menu.menu--colapsado .sati { width: 140px; height: 120px; }
+  .menu.menu--colapsado .sati__escena { top: -10px; width: 140px; height: 140px; }
 }
