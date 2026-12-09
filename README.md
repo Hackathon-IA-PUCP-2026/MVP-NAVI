@@ -53,14 +53,45 @@ py -m venv .venv
 
 **3. Pesos del modelo:** ya vienen en el repo (`models/m0` … `models/m13`; ver [models/README.md](models/README.md)). No hay que bajar nada.
 
-**4. Asistente de IA (opcional):** usa Gemini de Google y necesita una clave. La clave va en el archivo `.env`, que **no viene al clonar** (no se sube a GitHub para que nadie de afuera la use), así que cada persona crea el suyo una vez:
+**4. Asistente de IA (opcional):** el chat "Pregúntale al asistente" usa Gemini de Google y necesita una **clave**.
 
-1. Consigue una clave: créala gratis en https://aistudio.google.com/apikey o pide la del equipo por mensaje privado.
-2. Crea el archivo y ábrelo con `Copy-Item .env.example .env` y `notepad .env`.
-3. Pega la clave después de `GEMINI_API_KEY=`, sin espacios ni comillas, y guarda.
-4. Si la app ya estaba prendida, reiníciala: la clave solo se lee al arrancar.
+Sin clave, todo lo demás funciona igual (mapa, mejor hora de salida, Confianza), pero el chat solo responde:
 
-Sin clave, todo lo demás funciona y el chat responde "El asistente no está activado en este servidor: falta la clave de Gemini." Paso a paso y solución de problemas: [docs/GUIA_EJECUCION.md](docs/GUIA_EJECUCION.md#5-activar-el-asistente-de-ia-opcional).
+> El asistente no está activado en este servidor: falta la clave de Gemini.
+
+**Por qué no viene activado al clonar:** la clave va en un archivo llamado `.env`, y ese archivo **no se sube a GitHub**. Está en el `.gitignore` y, además, GitHub bloquea cualquier commit que contenga una clave, para que nadie de afuera pueda usarla. Por eso **cada persona que clona el repo crea su propio `.env` una sola vez**:
+
+1. **Consigue una clave.** Dos opciones:
+   - créala gratis con tu cuenta de Google en https://aistudio.google.com/apikey (botón *Create API key*), o
+   - pide la del equipo a quien la tenga, **por mensaje privado**. Nunca la pegues en el repo, en un issue ni en el grupo.
+2. **Crea tu archivo `.env`** en la carpeta del proyecto (`MVP-NAVI`), a partir del ejemplo, y ábrelo:
+
+   ```powershell
+   Copy-Item .env.example .env
+   notepad .env
+   ```
+
+   Si ya tenías un `.env`, no lo copies de nuevo porque borrarías tu clave: solo ábrelo con `notepad .env`.
+3. **Pega la clave** justo después de `GEMINI_API_KEY=`, en la misma línea, sin espacios ni comillas. Debe quedar así:
+
+   ```
+   GEMINI_API_KEY=tu_clave
+   ```
+
+   Guarda con **Ctrl+S** y cierra el Bloc de notas.
+4. **Reinicia la app** si ya estaba prendida: **Ctrl+C** en su terminal y otra vez el comando del paso 5. La clave solo se lee al arrancar.
+5. **Comprueba** que quedó activado: con la app prendida, abre http://localhost:8000/api/salud. Debe decir `"asistente": true`.
+
+**Si no funciona:**
+
+| Qué pasa | Qué hacer |
+|---|---|
+| `/api/salud` sigue diciendo `"asistente": false` | Windows a veces guarda el archivo como `.env.txt`. Revísalo con `Get-ChildItem -Force .env*`; si aparece `.env.txt`, renómbralo con `Rename-Item .env.txt .env` y reinicia la app. |
+| Editaste `.env` y el chat sigue igual | Reinicia la app: la clave solo se lee al arrancar. |
+| El chat responde "Gemini respondió 400" o "403" | La clave está mal copiada o ya no es válida: revisa `.env` (sin espacios ni comillas) o crea una nueva. |
+| El chat responde "… 429" | Se alcanzó el límite de uso gratuito de la clave: espera un minuto y vuelve a preguntar. |
+
+Más detalle en la [guía completa](docs/GUIA_EJECUCION.md#5-activar-el-asistente-de-ia-opcional).
 
 **5. Arrancar:**
 
