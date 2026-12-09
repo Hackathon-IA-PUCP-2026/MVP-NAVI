@@ -96,6 +96,24 @@ export interface RespuestaVentana {
   aviso: string
 }
 
+/** /api/comparar: series horarias de otros modelos globales en cada punto (hora de Lima). */
+export interface RespuestaComparacion {
+  fuente: string
+  modelos: { id: string; nombre: string; resolucion_km: number }[]
+  horas: string[]
+  puntos: {
+    temp_c: Record<string, (number | null)[] | null>
+    viento_kmh: Record<string, (number | null)[] | null>
+    humedad_pct: Record<string, (number | null)[] | null>
+  }[]
+}
+
+/** La tabla de la sección Confianza, tal como se le pasa al asistente. */
+export interface ComparacionChat {
+  veredicto: string
+  filas: { punto: string; llegada: string; nuestra_ia: string; ecmwf: string; icon: string; confianza: string }[]
+}
+
 export interface PeriodoAlerta { desde: string; hasta: string; horas: number }
 
 export interface AlertaZona {
@@ -165,7 +183,18 @@ export const api = {
       body: JSON.stringify(p),
     }).then(r => leer<RespuestaVentana>(r)),
   mapa: () => fetch('/api/mapa').then(r => leer<RespuestaMapa>(r)),
-  asistente: (p: { pregunta: string; historial: MensajeChat[]; resultado: RespuestaVentana | Record<string, never> }) =>
+  comparar: (p: { puntos: { lat: number; lon: number; altitud_m: number | null }[]; desde?: string; hasta?: string }) =>
+    fetch('/api/comparar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(p),
+    }).then(r => leer<RespuestaComparacion>(r)),
+  asistente: (p: {
+    pregunta: string
+    historial: MensajeChat[]
+    resultado: RespuestaVentana | Record<string, never>
+    comparacion?: ComparacionChat | null
+  }) =>
     fetch('/api/asistente', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

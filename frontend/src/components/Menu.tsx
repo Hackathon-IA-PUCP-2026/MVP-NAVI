@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
 import { ESCALAS, type Capa } from '../mapa3km'
 import { Sati } from './Sati'
-import { IcoAlerta, IcoCerrar, IcoInfo, IcoMapa, IcoMenu, IcoReloj, IcoRuta } from './Iconos'
+import { IcoAlerta, IcoCerrar, IcoEscudo, IcoInfo, IcoMapa, IcoMenu, IcoReloj, IcoRuta } from './Iconos'
 
-export type Seccion = 'pronostico' | 'ruta' | 'horario' | 'alertas' | 'como'
+export type Seccion = 'pronostico' | 'ruta' | 'horario' | 'confianza' | 'alertas' | 'como'
 
 export const SECCIONES: { id: Seccion; texto: string; icono: ReactNode }[] = [
   { id: 'pronostico', texto: 'Pronóstico', icono: <IcoMapa /> },
   { id: 'ruta', texto: 'Mi ruta', icono: <IcoRuta /> },
   { id: 'horario', texto: 'Mejor horario', icono: <IcoReloj /> },
+  { id: 'confianza', texto: 'Confianza', icono: <IcoEscudo /> },
   { id: 'alertas', texto: 'Alertas', icono: <IcoAlerta /> },
   { id: 'como', texto: 'Cómo funciona', icono: <IcoInfo /> },
 ]
@@ -54,6 +55,7 @@ export function Menu(p: Props) {
               >
                 {s.icono}
                 <span className="menu__texto">{s.texto}</span>
+                {s.id === 'confianza' && <span className="menu__nuevo">Nuevo</span>}
                 {s.id === 'alertas' && p.alertas != null && p.alertas > 0 && (
                   <span className="menu__insignia" aria-label={`${p.alertas} alertas`}>{p.alertas}</span>
                 )}

@@ -4,6 +4,7 @@ import {
   ImageOverlay, MapContainer, Marker, Polygon, Polyline, Popup, Rectangle, TileLayer, Tooltip, useMap, useMapEvents,
 } from 'react-leaflet'
 import type { Dominio, Nivel, PuntoRuta } from '../api'
+import type { NivelConfianza } from '../confianza'
 import { limitesGrilla } from '../mapa3km'
 import { colorPunto, nivelNum } from '../util'
 
@@ -19,6 +20,8 @@ interface Props {
   dominio: Dominio | null
   puntos: PuntoRuta[]
   nivelesPorPunto: Nivel[] | null
+  /** Sección Confianza: anillo alrededor de cada punto (verde continuo, ámbar punteado, rojo doble). */
+  confianzaPorPunto?: (NivelConfianza | null)[] | null
   encuadre: Encuadre | null
   imagen: string | null
   modo: ModoClic
@@ -33,11 +36,12 @@ interface Props {
 const COLOR_NIVEL = ['#4f8a3c', '#d9a514', '#d2691e', '#b23a2e'] // = --n0..--n3 de estilos.css
 const MUNDO: L.LatLngTuple[] = [[-89, -179], [-89, 179], [89, 179], [89, -179]]
 
-function icono(i: number, nivel: Nivel | undefined) {
+function icono(i: number, nivel: Nivel | undefined, confianza: NivelConfianza | null | undefined) {
   const anillo = nivel ? COLOR_NIVEL[nivelNum(nivel)] : '#F5F5DC'
+  const conf = confianza ? `<i class="anillo-conf anillo-conf--${confianza}"></i>` : ''
   return L.divIcon({
     className: 'marcador',
-    html: `<span style="--c:${colorPunto(i)};--anillo:${anillo}">${i + 1}</span>`,
+    html: `${conf}<span style="--c:${colorPunto(i)};--anillo:${anillo}">${i + 1}</span>`,
     iconSize: [30, 30],
     iconAnchor: [15, 15],
     tooltipAnchor: [14, 0],
@@ -81,7 +85,7 @@ function AjustarTamano() {
   return null
 }
 
-export function MapaRuta({ dominio, puntos, nivelesPorPunto, encuadre, imagen, modo, onAgregar, onMover, onBorrar, onConsultar }: Props) {
+export function MapaRuta({ dominio, puntos, nivelesPorPunto, confianzaPorPunto, encuadre, imagen, modo, onAgregar, onMover, onBorrar, onConsultar }: Props) {
   // Solo se guarda el lugar: el texto se recalcula en cada render, así sigue a la hora y la capa elegidas.
   const [consulta, setConsulta] = useState<L.LatLng | null>(null)
   const grilla = useMemo(() => (dominio ? limitesGrilla(dominio) : null), [dominio])
@@ -122,7 +126,7 @@ export function MapaRuta({ dominio, puntos, nivelesPorPunto, encuadre, imagen, m
           <Marker
             key={`${i}-${p.lat}-${p.lon}`}
             position={[p.lat, p.lon]}
-            icon={icono(i, nivelesPorPunto?.[i])}
+            icon={icono(i, nivelesPorPunto?.[i], confianzaPorPunto?.[i])}
             draggable
             title={`${i + 1}. ${p.nombre}`}
             eventHandlers={{
@@ -134,7 +138,12 @@ export function MapaRuta({ dominio, puntos, nivelesPorPunto, encuadre, imagen, m
               contextmenu: () => onBorrar(i),
             }}
           >
-            <Tooltip direction="right" permanent className="marcador__etiqueta">{p.nombre}</Tooltip>
+            <Tooltip direction="right" permanent className="marcador__etiqueta">
+              {p.nombre}
+              {(confianzaPorPunto?.[i] === 'media' || confianzaPorPunto?.[i] === 'baja') && (
+                <span className={`marcador__aviso marcador__aviso--${confianzaPorPunto[i]}`}>modelos no coinciden</span>
+              )}
+            </Tooltip>
           </Marker>
         ))}
         {consulta && lineas && (

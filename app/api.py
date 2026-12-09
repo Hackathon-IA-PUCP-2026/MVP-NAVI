@@ -15,6 +15,8 @@ Endpoints
     POST /api/ventana   recibe una ruta y devuelve la mejor hora de salida (ver docs/ejemplo_*.json)
     GET  /api/mapa      mapas de 3 km hora por hora (temperatura, viento, humedad) y alertas por zona de altitud
     POST /api/asistente responde una pregunta sobre el resultado que el usuario está viendo (Gemini)
+    POST /api/comparar  ECMWF e ICON (Open-Meteo) en los puntos de una ruta, para la sección Confianza.
+                        Solo compara: no cambia el modelo ni sus predicciones.
 
 Variables de entorno
     VS_DEMO_GFS=1   usa el GFS de test.npz en vez de Open-Meteo. SOLO para desarrollar sin internet
@@ -54,6 +56,7 @@ def _cargar_env(ruta):
 _cargar_env(RAIZ / ".env")
 
 import asistente as asis                                  # noqa: E402
+import comparar as cmp                                    # noqa: E402
 import ruta_segura as rs                                  # noqa: E402
 from gfs_forecast import get_gfs_forecast                 # noqa: E402
 from predictor import Predictor                           # noqa: E402
@@ -309,10 +312,25 @@ class MensajeChat(BaseModel):
     texto: str = Field(..., max_length=4000)
 
 
+class FilaComparacion(BaseModel):
+    punto: str = Field(..., max_length=80)
+    llegada: str = Field(..., max_length=40)
+    nuestra_ia: str = Field(..., max_length=40)
+    ecmwf: str = Field("s/d", max_length=40)
+    icon: str = Field("s/d", max_length=40)
+    confianza: str = Field(..., max_length=20)
+
+
+class Comparacion(BaseModel):
+    veredicto: str = Field(..., max_length=200)
+    filas: List[FilaComparacion] = Field(..., max_length=12)
+
+
 class Pregunta(BaseModel):
     pregunta: str = Field(..., min_length=1, max_length=1000)
     historial: List[MensajeChat] = Field([], max_length=20, description="turnos anteriores de esta conversación")
     resultado: dict = Field(..., description="la respuesta de /api/ventana que el usuario está viendo ({} si aún no calculó su ruta)")
+    comparacion: Optional[Comparacion] = Field(None, description="tabla de la sección Confianza (nuestra IA vs ECMWF e ICON), si la vio")
 
 
 @app.post("/api/asistente")
@@ -326,10 +344,32 @@ def asistente(p: Pregunta):
     ahora = rs._fh(datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=5))
     try:
         texto = asis.responder(p.pregunta.strip(), [m.model_dump() for m in p.historial], p.resultado,
-                               zonas=zonas, ahora=ahora)
+                               zonas=zonas, ahora=ahora,
+                               comparacion=p.comparacion.model_dump() if p.comparacion else None)
     except asis.ErrorAsistente as e:
         raise HTTPException(status_code=502, detail=str(e))
     return {"respuesta": texto}
+
+
+class PuntoComparar(BaseModel):
+    lat: float = Field(..., ge=-90, le=90)
+    lon: float = Field(..., ge=-180, le=180)
+    altitud_m: Optional[float] = Field(None, ge=-500, le=9000)
+
+
+class PedidoComparar(BaseModel):
+    puntos: List[PuntoComparar] = Field(..., min_length=1, max_length=12)
+    desde: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$", description="primer día (hora de Lima)")
+    hasta: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+@app.post("/api/comparar")
+def comparar(p: PedidoComparar):
+    """Series horarias de ECMWF e ICON en cada punto (temperatura °C, viento km/h, humedad %). Caché de 1 h."""
+    try:
+        return cmp.comparar([x.model_dump() for x in p.puntos], p.desde, p.hasta)
+    except cmp.ErrorComparacion as e:
+        raise HTTPException(status_code=503, detail=f"Comparación no disponible ahora. {e}")
 
 
 # ---------------------------------------------------------------------------
