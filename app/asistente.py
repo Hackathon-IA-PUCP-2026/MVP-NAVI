@@ -8,7 +8,7 @@ el asistente explica, no pronostica.
 Configuración (variables de entorno o archivo .env en la raíz, que NO se sube al repo):
     GEMINI_API_KEY      clave de Google AI Studio (https://aistudio.google.com/apikey)
     VS_GEMINI_MODELO    opcional; por defecto gemini-3.5-flash-lite
-Sin clave, el producto funciona igual y la web oculta el asistente.
+Sin clave, el producto funciona igual y el chat avisa que falta la clave.
 """
 import os
 

@@ -21,7 +21,7 @@ Endpoints
 Variables de entorno
     VS_DEMO_GFS=1   usa el GFS de test.npz en vez de Open-Meteo. SOLO para desarrollar sin internet
                     o sin gastar el límite de la API. La respuesta lo marca en "fuente_gfs".
-    GEMINI_API_KEY  clave de Google AI Studio para el asistente (opcional; sin ella la web lo oculta).
+    GEMINI_API_KEY  clave de Google AI Studio para el asistente (opcional; sin ella el chat avisa que falta).
                     También se lee del archivo .env en la raíz del repo (no se sube: está en .gitignore).
 """
 import base64

@@ -49,27 +49,42 @@ También se puede con la API de Kaggle: ver [data/README.md](../data/README.md).
 
 ## 4. Poner los pesos del modelo
 
-Los pesos del modelo final y `mezcla.json` van en la carpeta `models/`. En [models/README.md](../models/README.md) están el link y el formato.
+**No tienes que hacer nada:** los pesos ya vienen en el repositorio (las 14 redes de `models/m0` … `models/m13`). En [models/README.md](../models/README.md) está el detalle.
 
-Si `models/` no tiene pesos, la app igual arranca, pero con un **modelo de relleno**: interpolación del GFS con corrección por altura, solo para desarrollo. La web lo avisa con una banda amarilla.
+Si `models/` no tuviera pesos, la app igual arranca, pero con un **modelo de relleno**: interpolación del GFS con corrección por altura, solo para desarrollo. La web lo avisa con una banda amarilla.
 
 ## 5. Activar el asistente de IA (opcional)
 
-El chat "Pregúntale al asistente" usa Gemini de Google. Sin clave, todo lo demás funciona igual y la web oculta el chat.
+El chat "Pregúntale al asistente" usa Gemini de Google y necesita una **clave**. Sin clave, todo lo demás funciona igual, pero el chat solo responde:
 
-1. Crea una clave en https://aistudio.google.com/apikey (*Create API key*).
-2. Crea tu archivo `.env` a partir del ejemplo y ábrelo:
+> El asistente no está activado en este servidor: falta la clave de Gemini.
+
+**Por qué no viene activado al clonar:** la clave va en un archivo llamado `.env`, y ese archivo **no se sube a GitHub**. Está en el `.gitignore` y, además, GitHub bloquea cualquier commit que contenga una clave. Así nadie de afuera puede usarla. Por eso **cada persona que clona el repo crea su propio `.env` una sola vez**, siguiendo estos pasos:
+
+1. **Consigue una clave.** Dos opciones:
+   - créala gratis con tu cuenta de Google en https://aistudio.google.com/apikey (*Create API key*), o
+   - pide la del equipo a quien la tenga, **por mensaje privado**. Nunca la pegues en el repo, en un issue ni en el grupo.
+2. **Crea tu archivo `.env`** en la carpeta del proyecto, a partir del ejemplo, y ábrelo:
 
    ```powershell
    Copy-Item .env.example .env
    notepad .env
    ```
 
-3. Pega la clave después de `GEMINI_API_KEY=` y guarda.
+   Si ya tenías un `.env`, no lo copies de nuevo (borrarías tu clave): solo ábrelo con `notepad .env`.
+3. **Pega la clave** justo después de `GEMINI_API_KEY=`, sin espacios ni comillas, en la misma línea. Debe quedar así: `GEMINI_API_KEY=tu_clave`. Guarda con **Ctrl+S** y cierra el Bloc de notas.
+4. **Reinicia la app** si ya estaba prendida: **Ctrl+C** en su terminal y otra vez el comando del paso 6. La clave solo se lee al arrancar.
+5. **Comprueba** que quedó activado: con la app prendida, abre http://localhost:8000/api/salud. Debe decir `"asistente": true`.
 
-El archivo `.env` **no se sube a GitHub**: está en el `.gitignore`. Nunca pongas la clave en el código.
+Si sigue diciendo `false`, casi siempre es porque Windows guardó el archivo como `.env.txt`. Revísalo con:
 
-> macOS / Linux: `cp .env.example .env` y edítalo con cualquier editor.
+```powershell
+Get-ChildItem -Force .env*
+```
+
+Si aparece `.env.txt`, renómbralo con `Rename-Item .env.txt .env` y reinicia la app.
+
+> macOS / Linux: `cp .env.example .env`, edítalo con cualquier editor y reinicia la app.
 
 ## 6. Arrancar la app
 
@@ -177,7 +192,7 @@ Luego reinicia la app: **Ctrl+C** y el comando del paso 6.
 | La web dice "No se pudo conectar con el backend" | La app no está corriendo: vuelve al paso 6. |
 | Banda amarilla "Modelo de relleno" | No hay pesos en `models/` (paso 4). |
 | Calcular tarda mucho o falla con un mensaje de Open-Meteo | Open-Meteo pone un límite de uso; espera un minuto y vuelve a intentar. |
-| No aparece "Pregúntale al asistente" | Falta la clave en `.env`, o editaste `.env` con la app prendida: reiníciala (paso 6). |
+| El chat dice "El asistente no está activado en este servidor: falta la clave de Gemini." | No hay clave: el `.env` no viene al clonar y cada uno crea el suyo (paso 5). Si ya lo creaste, reinicia la app (paso 6) y revisa que no se haya guardado como `.env.txt`. |
 | El asistente responde "Gemini respondió 400" | La clave está mal copiada: revisa `.env`, sin espacios ni comillas de más. |
 | El asistente responde "… el modelo … no existe para tu clave" | Agrega a `.env` una línea `VS_GEMINI_MODELO=` con un modelo de Gemini disponible para tu clave, y reinicia. |
 | El asistente responde "… 429" | Se alcanzó el límite de uso de la clave; espera un minuto. |

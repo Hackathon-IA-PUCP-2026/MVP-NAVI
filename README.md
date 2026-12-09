@@ -51,15 +51,16 @@ py -m venv .venv
 
 **2. Data:** baja `static.npz` de la [pestaña Data de la competencia en Kaggle](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data) y ponlo en `data/`. Ver [data/README.md](data/README.md).
 
-**3. Pesos del modelo:** van en `models/`; el link y el formato están en [models/README.md](models/README.md). Sin ellos, la app arranca con un modelo de relleno y lo avisa.
+**3. Pesos del modelo:** ya vienen en el repo (`models/m0` … `models/m13`; ver [models/README.md](models/README.md)). No hay que bajar nada.
 
-**4. Asistente de IA (opcional):** usa Gemini de Google.
+**4. Asistente de IA (opcional):** usa Gemini de Google y necesita una clave. La clave va en el archivo `.env`, que **no viene al clonar** (no se sube a GitHub para que nadie de afuera la use), así que cada persona crea el suyo una vez:
 
-1. Crea una clave en https://aistudio.google.com/apikey.
-2. Copia el ejemplo y ábrelo con `Copy-Item .env.example .env` y `notepad .env`.
-3. Pega la clave después de `GEMINI_API_KEY=` y guarda.
+1. Consigue una clave: créala gratis en https://aistudio.google.com/apikey o pide la del equipo por mensaje privado.
+2. Crea el archivo y ábrelo con `Copy-Item .env.example .env` y `notepad .env`.
+3. Pega la clave después de `GEMINI_API_KEY=`, sin espacios ni comillas, y guarda.
+4. Si la app ya estaba prendida, reiníciala: la clave solo se lee al arrancar.
 
-El archivo `.env` no se sube al repositorio. Sin clave, la web oculta el asistente.
+Sin clave, todo lo demás funciona y el chat responde "El asistente no está activado en este servidor: falta la clave de Gemini." Paso a paso y solución de problemas: [docs/GUIA_EJECUCION.md](docs/GUIA_EJECUCION.md#5-activar-el-asistente-de-ia-opcional).
 
 **5. Arrancar:**
 
